@@ -37,9 +37,12 @@
 # auth/flat_file
 # auth/auth_proxy
 
+#relay
+relay
+
 # MAIL FROM
 # ----------
-mail_from.is_resolvable
+# mail_from.is_resolvable -> de moment comentem, perque si no ho rebutjara per no tenir un domini real
 # spf
 
 # RCPT TO

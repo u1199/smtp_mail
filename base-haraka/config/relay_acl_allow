@@ -1,0 +1,4 @@
+#fitxer q ens permetra acceptar un correu que va dirigit a un altre domini i reenviar-lo
+
+127.0.0.1/32
+::1/128
