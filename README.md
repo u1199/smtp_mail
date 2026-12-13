@@ -16,7 +16,13 @@ Des d’aquest checkout, com a propietari de la còpia i amb sudo interactiu, sy
 bash deploy/check-isolated.sh "$HOME/impl001-backup/demo.db"
 ```
 
-La unitat transitòria crea una xarxa privada i executa la prova sense privilegis. El mode --validate-copy exigeix només la interfície lo i cap ruta unicast. Obre una instantània autònoma en mode immutable, crea test.db dins del directori temporal privat i comprova les escoltes abans del missatge sintètic. Compara els identificadors abans i després del reinici del receptor temporal. No facis servir una base activa com a instantània. La prova admet una sola pàgina de missatges. El control de xarxa ha rebutjat la sessió ordinària. La prova SMTP aïllada i el desplegament continuen pendents.
+La unitat transitòria crea una xarxa privada i executa la prova sense privilegis. El mode --validate-copy exigeix només la interfície lo i cap ruta unicast. Obre una instantània autònoma en mode immutable, crea test.db dins del directori temporal privat i comprova les escoltes abans del missatge sintètic. Compara els identificadors abans i després del reinici del receptor temporal. No facis servir una base activa com a instantània. La prova admet una sola pàgina de missatges. El control de xarxa ha rebutjat la sessió ordinària. La prova aïllada ha passat amb dos missatges restaurats, DATA 250 i tres identificadors després del reinici temporal. El SHA-256 de la còpia original es manté.
+
+## Preparació i tall de la demo
+
+Amb la branca feature/impl001-validation, `sudo bash deploy.sh --prepare` ha creat els comptes i grups proj2-build, proj2-haraka i proj2-mailpit, l’aplicació a /opt/proj2-lab/haraka, la política a /etc/proj2-lab/firewall.nft i les tres unitats proj2 a /etc/systemd/system. S’han instal·lat 99 paquets locals. Les unitats estan inactives i nft només ha validat les regles. Per desfer la preparació abans del tall, comprova que les unitats estan inactives i els comptes sense processos. Retira només les tres unitats del projecte, els dos directoris nous i els comptes i grups creats, sense eliminar directoris personals. Conserva la còpia privada.
+
+La migració està pendent d’autorització. Des del mateix directori preparat, `sudo bash deploy.sh --migrate` exigeix la mateixa empremta, la còpia privada ~/impl001-backup/demo.db i el manifest rollback/SHA256SUMS. El procediment és específic de la demo amb dos missatges i la base temporal al descriptor 4 de Mailpit. Atura Haraka, comprova la cua, suspèn breument Mailpit i compara les dades abans de substituir-lo. Si la bústia canvia, avorta. Si falla el tall, intenta recuperar Haraka i, si el procés anterior ja ha sortit, inicia Mailpit en bucle local sobre recovery.db. Cal verificar la recuperació abans de repetir el tall. No s’ha provat la reversió en viu. Després de la migració cal acreditar les denegacions IPv4 i IPv6 amb receptors controlats.
 
 ## Demostració de la instal·lació existent
 

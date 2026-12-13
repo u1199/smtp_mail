@@ -98,7 +98,7 @@ def validate(snapshot, work, log):
         if data.count(old) != 1:
             raise ValueError(name)
         path.write_text(data.replace(old, new))
-    mailpit = ["mailpit", "--smtp", f"127.0.0.1:{relay}", "--listen",
+    mailpit = ["/usr/local/bin/mailpit", "--smtp", f"127.0.0.1:{relay}", "--listen",
                f"127.0.0.1:{web}", "--database", work / "test.db",
                "--disable-version-check", "--max", "0"]
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
