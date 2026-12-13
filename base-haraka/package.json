@@ -2,7 +2,9 @@
   "name": "haraka_local",
   "description": "An SMTP Server",
   "version": "0.0.1",
-  "dependencies": {},
+  "dependencies": {
+    "Haraka": "3.4.4"
+  },
   "repository": "",
   "license": "MIT"
 }

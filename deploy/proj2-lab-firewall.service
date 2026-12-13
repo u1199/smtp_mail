@@ -1,0 +1,8 @@
+[Unit]
+Description=PROJ2 SMTP lab network confinement
+After=nftables.service ufw.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/proj2-lab/firewall.nft
