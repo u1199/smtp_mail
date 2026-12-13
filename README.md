@@ -1,14 +1,18 @@
 # smtp_mail — laboratori SMTP de PROJ2
 
-`a3c1f87` és la referència de la demostració funcional. La branca `feature/lab-hardening` prepara una instal·lació separada d’Haraka i Mailpit, pendent de desplegar al servidor de la demo. L’objectiu és conservar el recorregut SMTP local i fer repetibles l’arrencada i el confinament.
+## IMPL-001 · Migració completada i verificada el 13/12/2026
 
-## Verificació disponible
+Haraka 3.4.4 i Mailpit 1.34.1 funcionen amb els comptes dedicats proj2-haraka i proj2-mailpit. Ambdues unitats estan habilitades i depenen de proj2-lab-firewall, activa com a unitat estàtica. Haraka escolta a 127.0.0.1:587. Mailpit rep a 127.0.0.1:1025 i publica la interfície a 127.0.0.1:8025. Les connexions directes als tres ports des de Windows han estat rebutjades. El túnel SSH existent retorna HTTP 200 i tres missatges, un dels quals és la prova IMPL-001 local.
 
-Prova local amb Node.js 22.24.0, Haraka 3.4.4 i Mailpit 1.34.1 en Windows: un missatge sintètic acceptat amb `250`, rebut i conservat en reiniciar Mailpit sobre el mateix fitxer SQLite. L’SMTP ha anunciat `SIZE 26214400`, amb AUTH i STARTTLS pendents. El desplegament complet, el confinament efectiu en Linux i la restauració de la bústia actual requereixen comprovacions al servidor. L’auditoria npm ha detectat avisos al paquet transitiu `tar` de la cadena d’eines de Haraka. Cal revisar-los abans de plantejar-ne un ús públic.
+El primer tall va detectar que Haraka encara no acceptava connexions. La reversió va recuperar els dos originals i es va verificar pel túnel. Després de substituir la comprovació immediata per una espera limitada amb salutació 220 i NOOP 250, la segona migració va acabar amb codi 0. La primera consulta HTTP va precedir l’arrencada de Mailpit i el reintent va funcionar.
 
-## Verificació a Linux del 13/12/2026
+Abans de la tramesa, ambdós receptors TCP de control eren accessibles des del servidor. Els dos comptes de servei van rebre rebuig IPv4 i IPv6 amb increment de comptadors nftables i cap connexió acceptada. Es va repetir la prova després del reinici de Mailpit i després de reexecutar deploy.sh. Els receptors utilitzen adreces locals diferents del bucle local. No s’ha enviat correu extern.
 
-El servidor conserva a3c1f87. La còpia SQLite privada i una segona còpia temporal han superat integrity_check. Les set taules coincideixen amb la base en ús, amb dos missatges. Haraka ha respost 250 a EHLO i NOOP després de restringir els fitxers sensibles. Els ports de la demo escolten en totes les interfícies.
+SMTP DATA 250. Els tres identificadors, inclosos els dos originals, s’han conservat després del reinici de Mailpit. SQLite integrity_check ha retornat ok. La reexecució del desplegament ha conservat també els PID. Les vuit empremtes de la còpia privada són vàlides. STARTTLS i AUTH no s’anuncien. SIZE continua a 26214400 bytes. Els avisos de Haraka per absència dels fitxers TLS corresponen a aquesta fase. No s’ha reiniciat el servidor ni s’ha assajat la persistència d’un missatge pendent a la cua d’Haraka.
+
+## Operació
+
+El directori de codi actiu és /opt/proj2-lab/haraka. El checkout original a3c1f87 es conserva per a recuperació. Per repetir el desplegament utilitza el paquet verificat de la branca feature/impl001-validation amb la mateixa ordenació de fitxers i finals de línia. La migració ja s’ha aplicat. Per comprovar o repetir aquesta instal·lació utilitza `sudo bash deploy.sh` sense arguments. La prova d’aïllament següent correspon a la còpia inicial amb dos missatges.
 
 Des d’aquest checkout, com a propietari de la còpia i amb sudo interactiu, systemd, Python 3, iproute2, Haraka global 3.4.4 i Mailpit 1.34.1
 
@@ -20,9 +24,9 @@ La unitat transitòria crea una xarxa privada i executa la prova sense privilegi
 
 ## Preparació i tall de la demo
 
-Amb la branca feature/impl001-validation, `sudo bash deploy.sh --prepare` ha creat els comptes i grups proj2-build, proj2-haraka i proj2-mailpit, l’aplicació a /opt/proj2-lab/haraka, la política a /etc/proj2-lab/firewall.nft i les tres unitats proj2 a /etc/systemd/system. S’han instal·lat 99 paquets locals. Les unitats estan inactives i nft només ha validat les regles. Per desfer la preparació abans del tall, comprova que les unitats estan inactives i els comptes sense processos. Retira només les tres unitats del projecte, els dos directoris nous i els comptes i grups creats, sense eliminar directoris personals. Conserva la còpia privada.
+Amb la branca feature/impl001-validation, `sudo bash deploy.sh --prepare` ha creat els comptes i grups proj2-build, proj2-haraka i proj2-mailpit, l’aplicació a /opt/proj2-lab/haraka, la política a /etc/proj2-lab/firewall.nft i les tres unitats proj2 a /etc/systemd/system. S’han instal·lat 99 paquets locals. Durant la preparació les unitats es van mantenir inactives i nft només va validar les regles. Per desfer la preparació abans del tall, comprova que les unitats estan inactives i els comptes sense processos. Retira només les tres unitats del projecte, els dos directoris nous i els comptes i grups creats, sense eliminar directoris personals. Conserva la còpia privada.
 
-La primera preparació correspon a e40ae72. El canvi de scripts s’ha validat amb `--refresh-prepared`, que exigeix l’empremta anterior exacta, el SHA-256 agregat nou, les unitats inactives i la igualtat dels manifests, configuracions, unitats i política. Conserva el marcador original a .release.e40ae72. Aquesta transició és específica d’aquesta revisió i no autoritza actualitzacions arbitràries. El resum SHA-256 depèn dels finals de línia i de l’ordre d’expansió de deploy/* a Linux. Utilitza el paquet verificat.
+La primera preparació correspon a e40ae72. El canvi de scripts s’ha validat amb `--refresh-prepared`, que exigeix l’empremta anterior exacta, el SHA-256 agregat nou, les unitats inactives i la igualtat dels manifests, configuracions, unitats i política. Els marcadors anteriors es conserven a .release.e40ae72 i .release.de233a1. Aquesta transició és específica d’aquesta revisió i no autoritza actualitzacions arbitràries. El resum SHA-256 depèn dels finals de línia i de l’ordre d’expansió de deploy/* a Linux. Utilitza el paquet verificat.
 
 ### Migració de la demo amb dos missatges
 
@@ -42,7 +46,7 @@ Des d’una màquina amb accés SSH al servidor existent, obre un túnel amb el 
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18025:127.0.0.1:8025 USUARI@SERVIDOR
 ```
 
-Per al seguiment del 14/12, mostra els missatges i capçaleres que ja hi ha a Mailpit, i el resultat Swaks del 13/12. Mentre el confinament del servidor actual sigui pendent de confirmar, fes servir la transcripció i les captures com a evidència de l’enviament. La branca de treball es pot ensenyar separadament com a preparació tècnica.
+A la màquina Windows de la demo, el túnel ja existent apunta a http://127.0.0.1:8025. Mostra els dos missatges originals i el missatge sintètic local.
 
 ## Desplegament del perfil nou
 
@@ -63,25 +67,8 @@ Haraka i Mailpit escolten només a IPv4 de bucle local. L’absència d’escolt
 
 Els serveis executen codi de només lectura amb comptes dedicats. Les dades de Mailpit són a `/var/lib/proj2-mailpit/mailpit.db` i la cua d’Haraka a `/var/lib/proj2-haraka/queue`. Reexecutar la mateixa revisió comprova la configuració i conserva els directoris de dades. Si falla la preparació abans de generar `.release`, revisa els recursos parcials abans de repetir-la. Si falla la salutació en la primera arrencada, el script atura els serveis nous i conserva els fitxers i l’estat per al diagnòstic.
 
-### Migració de la instal·lació existent
+### Controls després del desplegament
 
-El script s’atura si detecta les unitats antigues o ports ocupats. Fes la migració només després de validar-la en una instància aïllada i fora de la finestra de la demo.
-
-1. Inventaria les unitats, els fitxers de configuració i els permisos. Guarda còpies restringides del checkout, les unitats, les configuracions efectives, la cua i els secrets necessaris per a la reversió en un directori d’administració amb permisos `0700`. La còpia Git només cobreix la configuració versionada.
-2. Amb Mailpit en execució, identifica la base de dades real del procés, inventaria els identificadors i exporta els missatges en EML com a còpia addicional. Si és una base SQLite accessible, fes una còpia coherent amb l’ordre `.backup` de SQLite mentre el procés segueix viu. Comprova’n la integritat i obre la còpia en una instància aïllada amb ports diferents. Compara el recompte i els identificadors. Una còpia directa del fitxer mentre hi ha WAL actiu no garanteix consistència.
-3. Si la base és temporal o no es pot verificar una còpia i una restauració, mantén el procés original i ajorna el tall. Si és recuperable, atura l’admissió de missatges i prepara una còpia final. Conserva la ubicació original i valida la nova ubicació amb el compte `proj2-mailpit` abans d’acceptar missatges. No traslladis ni reprodueixis la cua antiga sense inventari i reconciliació.
-4. Si falla un bloc, atura les unitats noves, conserva les seves dades i restaura les unitats, els fitxers i l’execució originals des de la còpia verificada. Confirma la interfície via túnel i la presència dels missatges originals.
-
-### Acceptació en Linux abans de donar el canvi per aplicat
-
-Comprova la versió i l’usuari de cada procés, les escoltes, l’accés pel túnel i la denegació de connexions als ports del laboratori des d’un segon host autoritzat. Demostra la denegació de sortida IPv4/IPv6 amb receptors TCP controlats fora del bucle local, executant la connexió sota cadascun dels comptes de servei i comprovant els comptadors nft. Fes les comprovacions amb una ruta i un receptor prèviament confirmats. Després, executa:
-
-```sh
-swaks --server 127.0.0.1 --port 587 --from noreply@projecte.test \
-  --to prova@destinacio.invalid --header 'Subject: PROJ2 - IMPL-001' \
-  --body 'Prova SMTP local del laboratori.'
-```
-
-Desa la resposta final, els logs i el missatge rebut. Compara els identificadors abans i després de reiniciar només Mailpit. Executa el desplegament una segona vegada i torna a comparar-los. La persistència de missatges rebuts a Mailpit i la persistència de missatges pendents a la cua d’Haraka són comprovacions diferents.
+Executa `sudo python3 -B deploy/check_egress.py` des del paquet revisat per repetir els controls de sortida. Comprova l’accés pel túnel i les escoltes. La prova de migració ja ha creat un missatge local. Cada tramesa addicional altera el recompte. L’avís npm històric sobre la dependència transitiva tar queda pendent de revisió abans d’un ús públic.
 
 Referències de configuració: [Mailpit 1.34.1](https://github.com/axllent/mailpit/releases/tag/v1.34.1), [opcions de Mailpit](https://mailpit.axllent.org/docs/configuration/runtime-options/) i [filtratge IP de systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html).

@@ -57,8 +57,8 @@ fingerprint=$(sha256sum "${sources[@]}" | sha256sum | cut -d ' ' -f1)
 if [[ $mode == --refresh-prepared ]]; then
     [[ -f $app/.release && ! -e $app/.migrated && $fingerprint == "$2" ]] ||
         fail "La revisió nova no coincideix o la migració ja s’ha aplicat."
-    [[ $(cat "$app/.release") == 6934bf453d253c78355ca366168f65aa523eec7ea6419cb331f3ad263d67471a ]] ||
-        fail "Cal la preparació original d’e40ae72."
+    [[ $(cat "$app/.release") == 24183960214c2e88163546331dd681f0c982691180724bda98d0abee54859dee ]] ||
+        fail "Cal la preparació original d’de233a1."
     for unit in "${units[@]}"; do
         [[ $(systemctl show "$unit" -p ActiveState --value) == inactive ]] || fail "$unit en ús"
     done
@@ -135,8 +135,8 @@ if [[ $mode == --prepare || $mode == --refresh-prepared ]]; then
     nft --check -f "$policy"
     systemd-analyze verify "${units[@]/#//etc/systemd/system/}"
     if [[ $mode == --refresh-prepared ]]; then
-        cp -n "$app/.release" "$app/.release.e40ae72"
-        cmp "$app/.release" "$app/.release.e40ae72"
+        cp -n "$app/.release" "$app/.release.de233a1"
+        cmp "$app/.release" "$app/.release.de233a1"
         marker=$(mktemp "$app/.release.XXXXXXXX")
         printf '%s\n' "$fingerprint" > "$marker"
         mv -T "$marker" "$app/.release"
@@ -169,18 +169,23 @@ done
 curl --noproxy '*' -fsS --max-time 1 http://127.0.0.1:8025/ >/dev/null
 systemctl start proj2-haraka.service
 # Comprova la salutació SMTP sense enviar un missatge.
-node -e '
-const socket = require("node:net").connect(587, "127.0.0.1");
-socket.setTimeout(3000, () => process.exit(1));
-let banner = "";
-socket.on("data", chunk => {
-    banner += chunk;
-    if (!banner.includes("\n")) return;
-    if (!banner.startsWith("220 ")) process.exit(1);
-    socket.destroy();
-});
-socket.on("end", () => { if (!banner.startsWith("220 ")) process.exitCode = 1; });
-'
+python3 -I - <<'PY'
+import smtplib
+import time
+
+deadline = time.monotonic() + 25
+while True:
+    try:
+        with smtplib.SMTP("127.0.0.1", 587, timeout=3) as client:
+            if client.noop()[0] != 250:
+                raise SystemExit("Haraka NOOP failed")
+        print("Haraka ready: 220, NOOP 250")
+        break
+    except (OSError, smtplib.SMTPServerDisconnected):
+        if time.monotonic() >= deadline:
+            raise
+        time.sleep(.5)
+PY
 if [[ $mode == --migrate ]]; then
     python3 -B deploy/check_delivery.py "$backup/demo.db"
     systemctl restart proj2-mailpit.service
