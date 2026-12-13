@@ -12,8 +12,8 @@ if [[ $# == 2 && $1 == --validate-copy ]]; then
 fi
 mode=${1:-install}
 case "$mode:$#" in
-    install:0|--prepare:1|--migrate:1) ;;
-    *) fail "Ús: deploy.sh [--prepare | --migrate | --validate-copy còpia.db]" ;;
+    install:0|--prepare:1|--migrate:1|--refresh-prepared:2) ;;
+    *) fail "Ús: deploy.sh [--prepare | --refresh-prepared SHA256 | --migrate | --validate-copy còpia.db]" ;;
 esac
 [[ $EUID == 0 ]] || fail "Executa amb sudo en una màquina de laboratori compatible."
 if [[ -e .env || -L .env ]]; then
@@ -54,10 +54,22 @@ configs=(connection.ini host_list log.ini me plugins queue_dir relay_acl_allow s
 sources=(deploy.sh deploy/* base-haraka/package{,-lock}.json)
 for config in "${configs[@]}"; do sources+=("base-haraka/config/$config"); done
 fingerprint=$(sha256sum "${sources[@]}" | sha256sum | cut -d ' ' -f1)
+if [[ $mode == --refresh-prepared ]]; then
+    [[ -f $app/.release && ! -e $app/.migrated && $fingerprint == "$2" ]] ||
+        fail "La revisió nova no coincideix o la migració ja s’ha aplicat."
+    [[ $(cat "$app/.release") == 6934bf453d253c78355ca366168f65aa523eec7ea6419cb331f3ad263d67471a ]] ||
+        fail "Cal la preparació original d’e40ae72."
+    for unit in "${units[@]}"; do
+        [[ $(systemctl show "$unit" -p ActiveState --value) == inactive ]] || fail "$unit en ús"
+    done
+fi
 
 if [[ -f $app/.release ]]; then
-    [[ $(cat "$app/.release") == "$fingerprint" ]] ||
+    [[ $mode == --refresh-prepared || $(cat "$app/.release") == "$fingerprint" ]] ||
         fail "Revisió diferent instal·lada. Cal preparar l’actualització per blocs."
+    for manifest in package.json package-lock.json; do
+        cmp "base-haraka/$manifest" "$app/$manifest"
+    done
     cmp -s deploy/firewall.nft "$policy" || fail "La política instal·lada ha canviat."
     for unit in "${units[@]}"; do
         cmp -s "deploy/$unit" "/etc/systemd/system/$unit" || fail "La unitat $unit ha canviat."
@@ -119,9 +131,17 @@ else
     printf '%s\n' "$fingerprint" > "$app/.release"
 fi
 
-if [[ $mode == --prepare ]]; then
+if [[ $mode == --prepare || $mode == --refresh-prepared ]]; then
     nft --check -f "$policy"
     systemd-analyze verify "${units[@]/#//etc/systemd/system/}"
+    if [[ $mode == --refresh-prepared ]]; then
+        cp -n "$app/.release" "$app/.release.e40ae72"
+        cmp "$app/.release" "$app/.release.e40ae72"
+        marker=$(mktemp "$app/.release.XXXXXXXX")
+        printf '%s\n' "$fingerprint" > "$marker"
+        mv -T "$marker" "$app/.release"
+        echo "Revisió verificada: $fingerprint"
+    fi
     echo "Preparació completada sense tall"
     exit 0
 fi
@@ -130,8 +150,11 @@ if [[ $mode == --migrate ]]; then
     source deploy/migrate.sh
     migrate_demo
 fi
-nft -f "$policy"
+if [[ $mode != --migrate ]]; then nft -f "$policy"; fi
 systemctl start proj2-lab-firewall.service
+if [[ $mode == --migrate ]]; then
+    python3 -B deploy/check_egress.py
+fi
 # Si s'estava instal·lant un servei nou, atura'l si falla la comprovació.
 if [[ $mode != --migrate ]] && { ! systemctl is-active --quiet proj2-mailpit.service || ! systemctl is-active --quiet proj2-haraka.service; }; then
     trap 'systemctl stop "${services[@]}" || true' ERR
@@ -159,13 +182,14 @@ socket.on("data", chunk => {
 socket.on("end", () => { if (!banner.startsWith("220 ")) process.exitCode = 1; });
 '
 if [[ $mode == --migrate ]]; then
-    python3 deploy/check_delivery.py "$backup/demo.db"
+    python3 -B deploy/check_delivery.py "$backup/demo.db"
     systemctl restart proj2-mailpit.service
     systemctl start proj2-haraka.service
-    python3 deploy/check_delivery.py "$backup/demo.db" --restart
+    python3 -B deploy/check_delivery.py "$backup/demo.db" --restart
     systemctl disable haraka.service
     touch "$app/.migrated"
 fi
 systemctl enable "${services[@]}"
 systemctl is-active "${units[@]}"
-trap - EXIT
+trap - EXIT INT TERM HUP
+if [[ $mode == --migrate ]]; then rmdir "$archive"; fi

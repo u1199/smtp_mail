@@ -48,12 +48,20 @@ for attempt in range(40):
         with smtplib.SMTP("127.0.0.1", 587, timeout=4) as client:
             require(client.ehlo()[0] == 250 and client.esmtp_features.get("size") == "26214400"
                     and not client.has_extn("auth") and not client.has_extn("starttls"), "EHLO")
+            require(client.noop()[0] == 250, "NOOP")
             before = ids()
+            with smtplib.SMTP("127.0.0.1", 1025, timeout=4) as receiver:
+                require(receiver.ehlo()[0] == 250, "Mailpit SMTP")
             break
     except OSError:
         time.sleep(.5)
 else:
     raise SystemExit("Service not ready")
+if "--recovery" in sys.argv:
+    require(command("systemctl", "is-active", "haraka.service") == "active", "Haraka")
+    require(original <= before, "Original messages missing from Mailpit API")
+    print("Haraka EHLO/NOOP, Mailpit SMTP and HTTP, both original IDs verified")
+    sys.exit(0)
 inventory()
 if "--restart" in sys.argv:
     require(before == set(json.loads(record.read_text())) and original < before, "restart")

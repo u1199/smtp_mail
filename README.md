@@ -22,7 +22,17 @@ La unitat transitòria crea una xarxa privada i executa la prova sense privilegi
 
 Amb la branca feature/impl001-validation, `sudo bash deploy.sh --prepare` ha creat els comptes i grups proj2-build, proj2-haraka i proj2-mailpit, l’aplicació a /opt/proj2-lab/haraka, la política a /etc/proj2-lab/firewall.nft i les tres unitats proj2 a /etc/systemd/system. S’han instal·lat 99 paquets locals. Les unitats estan inactives i nft només ha validat les regles. Per desfer la preparació abans del tall, comprova que les unitats estan inactives i els comptes sense processos. Retira només les tres unitats del projecte, els dos directoris nous i els comptes i grups creats, sense eliminar directoris personals. Conserva la còpia privada.
 
-La migració està pendent d’autorització. Des del mateix directori preparat, `sudo bash deploy.sh --migrate` exigeix la mateixa empremta, la còpia privada ~/impl001-backup/demo.db i el manifest rollback/SHA256SUMS. El procediment és específic de la demo amb dos missatges i la base temporal al descriptor 4 de Mailpit. Atura Haraka, comprova la cua, suspèn breument Mailpit i compara les dades abans de substituir-lo. Si la bústia canvia, avorta. Si falla el tall, intenta recuperar Haraka i, si el procés anterior ja ha sortit, inicia Mailpit en bucle local sobre recovery.db. Cal verificar la recuperació abans de repetir el tall. No s’ha provat la reversió en viu. Després de la migració cal acreditar les denegacions IPv4 i IPv6 amb receptors controlats.
+La primera preparació correspon a e40ae72. El canvi de scripts s’ha validat amb `--refresh-prepared`, que exigeix l’empremta anterior exacta, el SHA-256 agregat nou, les unitats inactives i la igualtat dels manifests, configuracions, unitats i política. Conserva el marcador original a .release.e40ae72. Aquesta transició és específica d’aquesta revisió i no autoritza actualitzacions arbitràries. El resum SHA-256 depèn dels finals de línia i de l’ordre d’expansió de deploy/* a Linux. Utilitza el paquet verificat.
+
+### Migració de la demo amb dos missatges
+
+Des del directori revisat i amb autorització del tall, `sudo bash deploy.sh --migrate` exigeix la mateixa empremta, la còpia privada ~/impl001-backup/demo.db i el manifest rollback/SHA256SUMS. La primera execució espera el descriptor 4 del Mailpit manual. Verifica els serveis i la bústia, la integritat SQLite, les empremtes i la cua abans del tall. Després atura Haraka, suspèn Mailpit i repeteix la comparació abans de substituir-lo. Si la bústia ha canviat, avorta.
+
+Abans d’enviar el missatge local de prova, deploy/check_egress.py obre receptors TCP efímers en adreces pròpies diferents del bucle local. Confirma la connexió de control IPv4 i IPv6. Per a cada compte exigeix rebuig explícit, cap connexió acceptada i augment del comptador corresponent. No es contacta amb servidors de correu externs. La prova comprova el filtre nft per UID, independentment de la política systemd. La persistència es comprova comparant els tres identificadors després de reiniciar Mailpit.
+
+### Reversió
+
+En cas de fallada durant el tall, el procés intenta recuperar Haraka i, si el procés anterior ja ha sortit, inicia proj2-recovery en bucle local sobre una còpia privada independent. Conserva les dades del nou intent a /var/lib/proj2-rollback.* i retira únicament la taula pròpia creada per la migració. El verificador comprova Haraka, SMTP de Mailpit, l’API i els dos identificadors originals sense enviar correu. El codi 1 després del missatge de recuperació verificada indica migració fallida amb demo recuperada. El codi 2 amb RECOVERY INCOMPLETE requereix revisió manual. No esborreu els arxius de reversió per forçar un reintent.
 
 ## Demostració de la instal·lació existent
 
