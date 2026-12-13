@@ -1,3 +1,7 @@
 node_modules/
 .env
 base-haraka/config/internalcmd_key
+
+*.pem
+*.key
+*.p12
