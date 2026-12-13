@@ -1,0 +1,23 @@
+[Unit]
+Description=PROJ2 Mailpit lab receiver
+BindsTo=proj2-lab-firewall.service
+After=proj2-lab-firewall.service
+
+[Service]
+User=proj2-mailpit
+Group=proj2-mailpit
+ExecStart=/usr/local/bin/mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025 --database /var/lib/proj2-mailpit/mailpit.db --disable-version-check --max 0
+StateDirectory=proj2-mailpit
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32 ::1/128
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

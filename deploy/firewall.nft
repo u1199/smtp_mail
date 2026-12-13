@@ -1,0 +1,11 @@
+add table inet proj2_smtp_lab
+flush table inet proj2_smtp_lab
+
+table inet proj2_smtp_lab {
+    chain output {
+        type filter hook output priority filter; policy accept;
+        meta skuid { "proj2-haraka", "proj2-mailpit" } oifname != "lo" counter reject
+        meta skuid { "proj2-haraka", "proj2-mailpit" } ip daddr != 127.0.0.1 counter reject
+        meta skuid { "proj2-haraka", "proj2-mailpit" } ip6 daddr != ::1 counter reject
+    }
+}

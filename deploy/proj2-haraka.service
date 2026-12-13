@@ -1,0 +1,26 @@
+[Unit]
+Description=PROJ2 Haraka SMTP lab
+BindsTo=proj2-lab-firewall.service
+Requires=proj2-mailpit.service
+After=proj2-lab-firewall.service proj2-mailpit.service
+
+[Service]
+User=proj2-haraka
+Group=proj2-haraka
+WorkingDirectory=/opt/proj2-lab/haraka
+Environment=PATH=/usr/bin:/bin
+ExecStart=/usr/bin/node /opt/proj2-lab/haraka/node_modules/Haraka/bin/haraka -c /opt/proj2-lab/haraka
+StateDirectory=proj2-haraka
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32 ::1/128
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
