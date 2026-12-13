@@ -1,5 +1,41 @@
 # smtp_mail — laboratori SMTP de PROJ2
 
+## IMPL-002 · STARTTLS a Haraka 3.4.4
+
+La branca `feature/impl002-tls` parteix de `733a2ce`. El perfil de la branca actualitza exclusivament la instal·lació migrada. Les ordres de preparació i migració originals que apareixen més avall corresponen a aquell commit.
+
+La configuració base es conserva per comparar-la amb IMPL-001. Durant la preparació, `tls/update.sh` activa `tls` i `require_tls` a la còpia de plugins, instal·la `tls/tls.ini` i genera una CA de laboratori i un certificat ECDSA amb SAN DNS `correu.projecte.test`. La clau de la CA és de root (0600) i la del servidor només la poden llegir root i el grup de Haraka (0640). Cal renovar el certificat abans del 13/03/2027. La confiança queda limitada al client de prova. El tram xifrat és client → Haraka. Haraka lliura a Mailpit per SMTP local al bucle intern. AUTH continua absent i SIZE val 26214400.
+
+### Actualització amb autorització individual
+
+Utilitza el directori `desplegat` de l’export verificat. Els finals de línia del paquet original de Windows afecten les empremtes. Una extracció de Git amb altres finals de línia pot fallar. No canviïs el marcador per forçar el desplegament.
+
+```bash
+sha=4df2a65066d96d102f90708771286e9a73e74d87fd5aac379bdb6d8eee0e8e57
+sudo bash deploy.sh --stage-tls "$sha"
+```
+
+La primera fase comprova el marcador d’IMPL-001, manifests, configuracions, unitats, política, escoltes i confinament. Fa una còpia SQLite en línia, desa la configuració i el marcador i prova l’enviament en una xarxa privada amb Mailpit efímer. La preparació és única. Conserva `/opt/proj2-lab/impl002/backup` al servidor.
+
+Només després de revisar la prova i autoritzar el tall, executa una vegada
+
+```bash
+sudo bash deploy.sh --apply-tls "$sha"
+```
+
+Revalida les empremtes i els tres identificadors, comprova la cua, atura només Haraka i activa el perfil. Si falla durant el tall, restaura plugins i marcador, retira els fitxers afegits i verifica la salut d’IMPL-001. No sobreescriu la bústia viva. Un missatge ja acceptat pot persistir. La revalidació repetible és `sudo bash deploy.sh`, sense reinici ni enviament.
+
+### Demostració al servidor
+
+```bash
+cd ~/impl002-4df2a650
+ca=/opt/proj2-lab/impl002/ca.crt
+sudo python3 -IB tls/check.py "$ca"
+sudo openssl s_client -starttls smtp -connect 127.0.0.1:587 -servername correu.projecte.test -verify_hostname correu.projecte.test -verify_return_error -CAfile "$ca" -brief </dev/null
+```
+
+Per afegir un missatge local, executa `sudo python3 -IB tls/check.py "$ca" --send`. Busca l’assumpte aleatori IMPL-002 STARTTLS a http://127.0.0.1:8025 pel túnel existent. El validador comprova la cadena, el SAN, el nom, el rebuig en clar i les negatives de confiança. Prova TLS 1.2 i la negociació normal, i compara els identificadors i assumptes de la primera pàgina de fins a 100 missatges.
+
 ## IMPL-001 · Migració completada i verificada el 13/12/2026
 
 Haraka 3.4.4 i Mailpit 1.34.1 funcionen amb els comptes dedicats proj2-haraka i proj2-mailpit. Ambdues unitats estan habilitades i depenen de proj2-lab-firewall, activa com a unitat estàtica. Haraka escolta a 127.0.0.1:587. Mailpit rep a 127.0.0.1:1025 i publica la interfície a 127.0.0.1:8025. Les connexions directes als tres ports des de Windows han estat rebutjades. El túnel SSH existent retorna HTTP 200 i tres missatges, un dels quals és la prova IMPL-001 local.
