@@ -6,6 +6,18 @@
 
 Prova local amb Node.js 22.24.0, Haraka 3.4.4 i Mailpit 1.34.1 en Windows: un missatge sintètic acceptat amb `250`, rebut i conservat en reiniciar Mailpit sobre el mateix fitxer SQLite. L’SMTP ha anunciat `SIZE 26214400`, amb AUTH i STARTTLS pendents. El desplegament complet, el confinament efectiu en Linux i la restauració de la bústia actual requereixen comprovacions al servidor. L’auditoria npm ha detectat avisos al paquet transitiu `tar` de la cadena d’eines de Haraka. Cal revisar-los abans de plantejar-ne un ús públic.
 
+## Verificació a Linux del 13/12/2026
+
+El servidor conserva a3c1f87. La còpia SQLite privada i una segona còpia temporal han superat integrity_check. Les set taules coincideixen amb la base en ús, amb dos missatges. Haraka ha respost 250 a EHLO i NOOP després de restringir els fitxers sensibles. Els ports de la demo escolten en totes les interfícies.
+
+Des d’aquest checkout, com a propietari de la còpia i amb sudo interactiu, systemd, Python 3, iproute2, Haraka global 3.4.4 i Mailpit 1.34.1
+
+```sh
+bash deploy/check-isolated.sh "$HOME/impl001-backup/demo.db"
+```
+
+La unitat transitòria crea una xarxa privada i executa la prova sense privilegis. El mode --validate-copy exigeix només la interfície lo i cap ruta unicast. Obre una instantània autònoma en mode immutable, crea test.db dins del directori temporal privat i comprova les escoltes abans del missatge sintètic. Compara els identificadors abans i després del reinici del receptor temporal. No facis servir una base activa com a instantània. La prova admet una sola pàgina de missatges. El control de xarxa ha rebutjat la sessió ordinària. La prova SMTP aïllada i el desplegament continuen pendents.
+
 ## Demostració de la instal·lació existent
 
 Des d’una màquina amb accés SSH al servidor existent, obre un túnel amb el port local lliure que vulguis. En l’exemple, el navegador ha d’obrir `http://127.0.0.1:18025`.

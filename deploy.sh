@@ -3,10 +3,15 @@ set -Eeuo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
-[[ $EUID == 0 ]] || fail "Executa amb sudo en una màquina de laboratori compatible."
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
+if [[ $# == 2 && $1 == --validate-copy ]]; then
+    [[ $EUID != 0 ]] || fail "Executa la prova amb un compte sense privilegis."
+    exec python3 deploy/validate_copy.py "$2"
+fi
+[[ $# == 0 ]] || fail "Ús: deploy.sh [--validate-copy còpia.db]"
+[[ $EUID == 0 ]] || fail "Executa amb sudo en una màquina de laboratori compatible."
 if [[ -e .env || -L .env ]]; then
     [[ -f .env && ! -L .env && $(stat -c '%a' .env) == 600 ]] ||
         fail ".env ha de ser un fitxer regular amb mode 0600. El desplegament no el llegeix."
