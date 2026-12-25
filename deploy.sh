@@ -1,35 +1,71 @@
-#!/usr/bin/env bash
-set -Eeuo pipefail
+#!/bin/bash
+# Desplegament complet de PROJ2 (Haraka + STARTTLS + Mailpit).
+# Executar: sudo bash deploy.sh
+# Si l'script es troba sol, clona primer el repositori.
+set -e
+APP=/opt/proj2-lab/haraka
+CA=/opt/proj2-lab/ca
+HOST=correu.projecte.test
 
-fail() { printf '%s\n' "$*" >&2; exit 1; }
-
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-umask 077
-if [[ $# == 2 && $1 == --validate-copy ]]; then
-    [[ $EUID != 0 ]] || fail "Executa la prova amb un compte sense privilegis."
-    exec python3 deploy/validate_copy.py "$2"
+# 0. Codi del projecte
+cd "$(dirname "$0")"
+if [ ! -d base-haraka ]; then
+  apt-get update && apt-get install -y git
+  [ -d correu_smtp ] || git clone https://github.com/u1199/smtp_mail.git correu_smtp
+  cd correu_smtp
 fi
-mode=${1:-install}
-case "$mode:$#" in
-    install:0|--stage-tls:2|--apply-tls:2) ;;
-    *) fail "Use deploy.sh [--stage-tls SHA256 | --apply-tls SHA256 | --validate-copy snapshot]" ;;
-esac
-[[ $EUID == 0 ]] || fail "Executa amb sudo en una mÃ quina de laboratori compatible."
-if [[ -e .env || -L .env ]]; then
-    [[ -f .env && ! -L .env && $(stat -c '%a' .env) == 600 ]] ||
-        fail ".env ha de ser un fitxer regular amb mode 0600. El desplegament no el llegeix."
-fi
-for tool in systemctl systemd-analyze ss flock runuser useradd getent curl nft stat; do
-    command -v "$tool" >/dev/null || fail "DependÃ¨ncia absent: $tool"
-done
-[[ -x /usr/bin/node && -x /usr/bin/npm && -x /usr/local/bin/mailpit ]] ||
-    fail "Cal Node/npm a /usr/bin i Mailpit a /usr/local/bin."
-exec 9>>/run/lock/proj2-lab-deploy.lock
-flock -n 9 || fail "Ja hi ha un altre desplegament en curs."
-[[ $(node --version) == v22.24.0 ]] || fail "Cal Node.js 22.24.0."
-[[ $(npm --version) == 10.9.9 ]] || fail "Cal npm 10.9.9."
-mailpit_version=$(/usr/local/bin/mailpit version)
-[[ $mailpit_version =~ (^|[^0-9])1\.34\.1([^0-9.]|$) ]] || fail "Cal Mailpit 1.34.1."
 
-source tls/update.sh
+# 1. Paquets: Node 22, nftables, openssl, swaks i Mailpit 1.34.1
+apt-get update
+apt-get install -y curl nftables openssl swaks
+curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+apt-get install -y nodejs
+curl -fsSL https://github.com/axllent/mailpit/releases/download/v1.34.1/mailpit-linux-$(dpkg --print-architecture).tar.gz \
+  | tar -xz -C /usr/local/bin mailpit
+
+# 2. Comptes de servei
+id proj2-haraka  >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin proj2-haraka
+id proj2-mailpit >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin proj2-mailpit
+
+# 3. Haraka 3.4.4 amb la configuració del repositori + tls + require_tls
+mkdir -p $APP/plugins
+cp -r base-haraka/package.json base-haraka/package-lock.json base-haraka/config $APP/
+cp tls/tls.ini $APP/config/
+cp tls/require_tls.js $APP/plugins/
+sed -i 's/^# tls\r*$/tls\nrequire_tls/' $APP/config/plugins
+(cd $APP && npm ci --omit=dev)
+
+# 4. TLS: CA pròpia del laboratori i certificat ECDSA (només la primera vegada)
+if [ ! -f $APP/config/tls_cert.pem ]; then
+  mkdir -p $CA
+  (
+    cd $CA
+    openssl req -new -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
+      -subj '/CN=PROJ2 Lab CA' -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
+      -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout ca.key -out ca.crt
+    openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+      -subj "/CN=$HOST" -keyout $APP/config/tls_key.pem -out server.csr
+    printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature' \
+      'extendedKeyUsage=serverAuth' "subjectAltName=DNS:$HOST" > ext
+    openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+      -days 90 -extfile ext -out $APP/config/tls_cert.pem
+  )
+fi
+chown -R root:proj2-haraka $APP
+chmod -R o-rwx $APP
+chmod 600 $CA/ca.key
+
+# 5. Tallafoc i serveis systemd
+mkdir -p /etc/proj2-lab
+cp deploy/firewall.nft /etc/proj2-lab/
+cp deploy/proj2-lab-firewall.service deploy/proj2-mailpit.service deploy/proj2-haraka.service /etc/systemd/system/
+systemctl disable --now haraka 2>/dev/null || true
+systemctl daemon-reload
+systemctl enable proj2-mailpit proj2-haraka
+systemctl restart proj2-lab-firewall proj2-mailpit proj2-haraka
+
+# 6. Comprovació
+sleep 3
+systemctl status proj2-lab-firewall proj2-mailpit proj2-haraka --no-pager
+ss -ltn '( sport = :587 or sport = :1025 or sport = :8025 )'
+echo "CA per als clients de prova: $CA/ca.crt"
