@@ -29,7 +29,9 @@
 # early_talker
 # helo.checks
 # see 'haraka -h tls' before enabling!
-# tls
+  tls
+  require_tls
+  auth_clients
 #
 # AUTH plugins require TLS before AUTH is advertised, see
 #     https://github.com/haraka/Haraka/wiki/Require-SSL-TLS
@@ -56,7 +58,7 @@ rcpt_to.in_host_list
 # attachment
 # bounce
 # clamd
-# dkim
+  dkim
 # headers
 # limit
 # rspamd
