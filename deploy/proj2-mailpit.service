@@ -1,7 +1,5 @@
 [Unit]
 Description=PROJ2 Mailpit lab receiver
-BindsTo=proj2-lab-firewall.service
-After=proj2-lab-firewall.service
 
 [Service]
 User=proj2-mailpit

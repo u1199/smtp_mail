@@ -15,9 +15,9 @@ if [ ! -d base-haraka ]; then
   cd correu_smtp
 fi
 
-# 1. Paquets: Node 22, nftables, openssl, swaks, certbot i Mailpit 1.34.1
+# 1. Paquets: Node 22, openssl, swaks, certbot i Mailpit 1.34.1
 apt-get update
-apt-get install -y curl nftables openssl swaks certbot
+apt-get install -y curl openssl swaks certbot
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt-get install -y nodejs
 curl -fsSL https://github.com/axllent/mailpit/releases/download/v1.34.1/mailpit-linux-$(dpkg --print-architecture).tar.gz \
@@ -62,18 +62,18 @@ chown -R root:proj2-haraka $APP
 chmod -R o-rwx $APP
 chmod 640 $APP/config/tls_key.pem $APP/config/dkim/$DOMINI/private
 
-# 7. Tallafoc i serveis systemd
-mkdir -p /etc/proj2-lab
-cp deploy/firewall.nft /etc/proj2-lab/
-cp deploy/proj2-lab-firewall.service deploy/proj2-mailpit.service deploy/proj2-haraka.service /etc/systemd/system/
+# 7. Serveis systemd (el confinament de laboratori ja no cal: ara s'envia a Internet)
+systemctl disable --now proj2-lab-firewall 2>/dev/null || true
+nft delete table inet proj2_smtp_lab 2>/dev/null || true
+cp deploy/proj2-mailpit.service deploy/proj2-haraka.service /etc/systemd/system/
 systemctl disable --now haraka 2>/dev/null || true
 systemctl daemon-reload
 systemctl enable proj2-mailpit proj2-haraka
-systemctl restart proj2-lab-firewall proj2-mailpit proj2-haraka
+systemctl restart proj2-mailpit proj2-haraka
 
 # 8. Comprovació
 sleep 3
-systemctl status proj2-lab-firewall proj2-mailpit proj2-haraka --no-pager
+systemctl status proj2-mailpit proj2-haraka --no-pager
 ss -ltn '( sport = :587 or sport = :1025 or sport = :8025 )'
 echo "Registre DKIM per al DNS:"
 grep _domainkey $APP/config/dkim/$DOMINI/dns
