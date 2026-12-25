@@ -54,6 +54,7 @@ fi
 chown -R root:proj2-haraka $APP
 chmod -R o-rwx $APP
 chmod 600 $CA/ca.key
+chmod 640 $APP/config/tls_key.pem
 
 # 5. Tallafoc i serveis systemd
 mkdir -p /etc/proj2-lab
