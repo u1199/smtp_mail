@@ -1,10 +1,9 @@
 #!/bin/bash
-# Desplegament complet de PROJ2 (Haraka + STARTTLS + AUTH + DKIM + Mailpit).
+# Desplegament complet de PROJ2 (Haraka + STARTTLS amb Let's Encrypt + AUTH + DKIM + Mailpit).
 # Executar: sudo bash deploy.sh
 # Si l'script es troba sol, clona primer el repositori.
 set -e
 APP=/opt/proj2-lab/haraka
-CA=/opt/proj2-lab/ca
 DOMINI=laremesa.es
 HOST=correu.$DOMINI
 
@@ -16,9 +15,9 @@ if [ ! -d base-haraka ]; then
   cd correu_smtp
 fi
 
-# 1. Paquets: Node 22, nftables, openssl, swaks i Mailpit 1.34.1
+# 1. Paquets: Node 22, nftables, openssl, swaks, certbot i Mailpit 1.34.1
 apt-get update
-apt-get install -y curl nftables openssl swaks
+apt-get install -y curl nftables openssl swaks certbot
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt-get install -y nodejs
 curl -fsSL https://github.com/axllent/mailpit/releases/download/v1.34.1/mailpit-linux-$(dpkg --print-architecture).tar.gz \
@@ -36,22 +35,21 @@ cp tls/require_tls.js $APP/plugins/
 cp base-haraka/plugins/* $APP/plugins/
 (cd $APP && npm ci --omit=dev)
 
-# 4. TLS: CA pròpia del laboratori i certificat ECDSA (només la primera vegada)
-if [ ! -f $APP/config/tls_cert.pem ]; then
-  mkdir -p $CA
-  (
-    cd $CA
-    openssl req -new -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
-      -subj '/CN=PROJ2 Lab CA' -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
-      -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout ca.key -out ca.crt
-    openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
-      -subj "/CN=$HOST" -keyout $APP/config/tls_key.pem -out server.csr
-    printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature' \
-      'extendedKeyUsage=serverAuth' "subjectAltName=DNS:$HOST" > ext
-    openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
-      -days 90 -extfile ext -out $APP/config/tls_cert.pem
-  )
-fi
+# 4. TLS: certificat de Let's Encrypt per a correu.laremesa.es (només la primera vegada)
+[ -d /etc/letsencrypt/live/$HOST ] || certbot certonly --standalone -d $HOST --register-unsafely-without-email --agree-tos -n
+# Cada vegada que certbot el renovi, el copia a Haraka i el reinicia
+mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+cat > /etc/letsencrypt/renewal-hooks/deploy/haraka.sh <<FI
+#!/bin/sh
+cp /etc/letsencrypt/live/$HOST/fullchain.pem $APP/config/tls_cert.pem
+cp /etc/letsencrypt/live/$HOST/privkey.pem $APP/config/tls_key.pem
+chown root:proj2-haraka $APP/config/tls_cert.pem $APP/config/tls_key.pem
+chmod 640 $APP/config/tls_cert.pem $APP/config/tls_key.pem
+systemctl restart proj2-haraka
+FI
+chmod +x /etc/letsencrypt/renewal-hooks/deploy/haraka.sh
+cp /etc/letsencrypt/live/$HOST/fullchain.pem $APP/config/tls_cert.pem
+cp /etc/letsencrypt/live/$HOST/privkey.pem $APP/config/tls_key.pem
 
 # 5. DKIM: claus de signatura del domini (només la primera vegada)
 if [ ! -f $APP/config/dkim/$DOMINI/private ]; then
@@ -62,7 +60,6 @@ fi
 # 6. Permisos: Haraka (grup proj2-haraka) pot llegir, la resta no
 chown -R root:proj2-haraka $APP
 chmod -R o-rwx $APP
-chmod 600 $CA/ca.key
 chmod 640 $APP/config/tls_key.pem $APP/config/dkim/$DOMINI/private
 
 # 7. Tallafoc i serveis systemd
@@ -78,6 +75,5 @@ systemctl restart proj2-lab-firewall proj2-mailpit proj2-haraka
 sleep 3
 systemctl status proj2-lab-firewall proj2-mailpit proj2-haraka --no-pager
 ss -ltn '( sport = :587 or sport = :1025 or sport = :8025 )'
-echo "CA per als clients de prova: $CA/ca.crt"
 echo "Registre DKIM per al DNS:"
 grep _domainkey $APP/config/dkim/$DOMINI/dns
