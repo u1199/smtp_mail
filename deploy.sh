@@ -32,7 +32,8 @@ mkdir -p $APP/plugins
 cp -r base-haraka/package.json base-haraka/package-lock.json base-haraka/config $APP/
 cp tls/tls.ini $APP/config/
 cp tls/require_tls.js $APP/plugins/
-sed -i 's/^# tls\r*$/tls\nrequire_tls/' $APP/config/plugins
+cp base-haraka/plugins/* $APP/plugins/
+sed -i 's/^# tls\r*$/tls\nrequire_tls/nauth_clients/' $APP/config/plugins
 (cd $APP && npm ci --omit=dev)
 
 # 4. TLS: CA pròpia del laboratori i certificat ECDSA (només la primera vegada)
