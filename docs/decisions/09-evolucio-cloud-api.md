@@ -38,3 +38,9 @@ La política nova s’aplica a l’API. El plugin comprova activació en AUTH, n
 La validació de cobertura DNS comprova la sortida de `openssl x509 -checkhost`: aquesta ordre pot retornar codi 0 encara que el nom no coincideixi. Hi ha prova negativa de regressió. El certificat SMTP no cobreix `laremesa.es`; es preveu un certificat web separat. Els hooks queden acotats a la línia renovada i només reinicien Haraka quan han canviat els seus fitxers TLS.
 
 Fonts d’implementació: [SMTP Nodemailer](https://nodemailer.com/smtp), [controls d’accés a fitxers i URLs](https://nodemailer.com/message.html), [renovació i reconfiguració Certbot](https://eff-certbot.readthedocs.io/en/stable/using.html). Consultades per a aquest increment; no substitueixen les proves d’execució.
+
+## Seguiment de tancament del 26/12
+
+La prova real aportada per l’usuari confirma el recorregut panell→API→Haraka→Gmail, amb recepció a Spam. Acceptació SMTP i recepció són evidències diferents; autenticació del missatge pendent de capçaleres. DNS/PTR i clau DKIM pública coherents en la inspecció de lectura. [Diagnòstic i accions condicionades](../LLIURABILITAT.md).
+
+No es canvia l’arquitectura ni es ratifica Q12 implícitament. Es prioritzen els requisits literals encara oberts de quotes comunes, seguiment, administració delegada/aïllament i operació/recuperació. HTML/adjunts són compromisos propis aprovats pendents; Compose és una preferència tècnica, no obligació del PDF. [Matriu i pla de gener](../TANCAMENT_ACADEMIC.md). Cap canvi públic de DNS/serveis durant aquest tancament.

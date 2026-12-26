@@ -2,6 +2,8 @@
 
 # Revisió crítica final, requisits i validacions pendents
 
+> Actualització 26/12: aquesta revisió conserva els estats històrics. La cobertura actual contra el PDF rellegit és a [TANCAMENT_ACADEMIC](../TANCAMENT_ACADEMIC.md); prova real Gmail a Spam i diagnòstic a [LLIURABILITAT](../LLIURABILITAT.md).
+
 **22/11/2026 · Revisió documental de tancament Q18.** Primera fase estratègica finalitzada. Cap prova del servei executada, cap infraestructura contractada ni capacitat demostrada. Aquesta revisió comprova coherència i cobertura del plantejament; no certifica un producte funcional o apte per comercialitzar.
 
 ## 1. Autoritat i resultat de la revisió

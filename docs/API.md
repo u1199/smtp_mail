@@ -1,6 +1,6 @@
 # API i panell La Remesa
 
-Base desplegada: `https://laremesa.es`, revisió `04592a4` el 26/12/2026. El portal serveix el mateix Express darrere de nginx. Salut/HTTPS i negatives públiques verificades sense enviar missatges; cal autoritzar remitent i emetre una clau de client en privat abans d’una demostració d’enviament.
+Base desplegada: `https://laremesa.es`, revisió `04592a4` el 26/12/2026. El portal serveix el mateix Express darrere de nginx. Salut/HTTPS i negatives públiques verificades durant el desplegament. La prova posterior del 26/12 amb clau de client vàlida ha recorregut panell → API → Haraka → Gmail, amb recepció a Spam; clau incorrecta rebutjada. Vegeu [resultats i límits](LLIURABILITAT.md). No s’han generat ni consultat claus de client en aquesta sessió de tancament.
 
 ## Enviar
 

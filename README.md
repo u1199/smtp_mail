@@ -1,6 +1,6 @@
 # La Remesa · SMTP transaccional i API
 
-Increment PROJ2 de CMXSI amb Haraka existent, API Express/SQLite i panell HTML/CSS/JS. **Revisió `04592a4` desplegada amb autorització al cloud el 26/12/2026: [panell HTTPS](https://laremesa.es/).** Salut pública, SMTP intern AUTH/STARTTLS i renovacions dry-run verificats sense enviar correu extern. Les evidències Gmail i Mail-tester 10/10 pertanyen al transport existent comunicat pel company, no a aquest increment.
+Increment PROJ2 de CMXSI amb Haraka existent, API Express/SQLite i panell HTML/CSS/JS. **Revisió `04592a4` desplegada amb autorització al cloud el 26/12/2026: [panell HTTPS](https://laremesa.es/).** Salut pública, SMTP intern AUTH/STARTTLS i renovacions dry-run verificats sense enviar correu extern. La prova real posterior del 26/12 acredita panell → API → Haraka → Gmail: missatge rebut a Spam. Clau incorrecta rebutjada i clau vàlida acceptada; 401/200 esperats segons contracte. Sense capçaleres originals no s’afirma SPF/DKIM/DMARC PASS. El Mail-tester 10/10 històric correspon a una altra prova.
 
 ```text
 Portal / aplicació → HTTPS nginx → Express 127.0.0.1:3000
@@ -26,7 +26,9 @@ bash deploy.sh --plan
 
 Node >=22.16, OpenSSL i Bash per a les proves; Linux CI instal·la també les dependències del navegador. Resultat local: 11/11 proves amb Node 22.24.0 i 26.13.1. El desplegador requereix el substrat SMTP cloud existent; no és un bootstrap complet des de zero. `--apply` modifica producció i exigeix la finestra aprovada de l’operador.
 
-[PR #4](https://github.com/u1199/smtp_mail/pull/4) en esborrany. [CI Ubuntu 24.04 superada](https://github.com/u1199/smtp_mail/actions/runs/51982027406) amb Node 22/26: proves, nginx, unitats i arrencada API amb permisos de SQLite i secrets comprovats. Cap desplegament automàtic al cloud.
+[PR #4](https://github.com/u1199/smtp_mail/pull/4) oberta per revisió, sense merge a master. [CI Ubuntu 24.04 superada](https://github.com/u1199/smtp_mail/actions/runs/51982027406) amb Node 22/26: proves, nginx, unitats i arrencada API amb permisos de SQLite i secrets comprovats. Cap desplegament automàtic al cloud.
+
+Tancament: [cobertura acadèmica, prioritats i resum per al coordinador](docs/TANCAMENT_ACADEMIC.md), [diagnòstic de Spam i DNS](docs/LLIURABILITAT.md). **MVP d’enviament demostrable; requisits obligatoris del PROJ2 encara pendents.**
 
 Guies: [instal·lació i recuperació](docs/INSTALLACIO.md), [API i panell](docs/API.md), [estat i pendents](docs/FULL_DE_RUTA.md), [proves](docs/PROVES.md), [evolució del stack](docs/decisions/09-evolucio-cloud-api.md), [acords històrics](docs/decisions/README.md), [glossari](GLOSSARY.md).
 

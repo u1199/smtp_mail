@@ -225,3 +225,7 @@ Els acords Q2–Q18 i el registre D01–D23 són la base de referència. L’est
 | Q5 · Mida i cues | Límit MIME actual comunicat de 25 MiB davant els 20 MiB (20.971.520 bytes) aprovats per al missatge complet | Alinear el valor inicial a 20 MiB per SMTP i API. Concretar llindars d’emmagatzematge de cua i contenció, i verificar-los amb P08/P15 |
 | Q12–Q13 · Admissió i aïllament | Relay local autoritzat per IP sense TLS ni AUTH. Sortida externa sense restricció efectiva acreditada. API, identitat, controls comuns i cicle de vida del client pendents | Definir TLS, AUTH, la política comuna d’admissió i la revocació. Fixar el confinament del laboratori i les condicions per estudiar una ruta pública operada per l’ISP |
 | Q11–Q12/Q16 · Operació | Haraka com a root, arrencada automàtica de Mailpit sense acreditar, desplegament parcial i restauració sense assajar | Definir compte de servei, automatització, persistència, monitoratge, còpies i restauració aïllada |
+
+## Seguiment documental del 26/12/2026
+
+Els acords aprovats no es modifiquen en aquesta sessió. L’increment desplegat i la prova real web→Gmail (rebut a Spam) consten a [09](09-evolucio-cloud-api.md) i [PROVES](../PROVES.md). La [matriu acadèmica actual](../TANCAMENT_ACADEMIC.md) separa requisits literals, compromisos Q3–Q13 i millores opcionals. No es dona per ratificat Q12 ni per cancel·lats HTML/adjunts. No hi ha canvi DNS/serveis o desplegament nou.

@@ -1,5 +1,21 @@
 # Proves de l’increment API/portal · 26/12/2026
 
+## Prova real posterior: panell → API → Haraka → Gmail (26/12)
+
+Evidència aportada per l’usuari, amb captures ja verificades visualment; no s’han repetit enviaments ni s’han copiat captures/secrets al repositori.
+
+| Cas real | Observació | Conclusió i límit |
+|---|---|---|
+| Clau incorrecta al panell HTTPS | «API key invàlida» | Rebuig visible; 401 esperat segons contracte, sense captura HTTP aportada |
+| Clau vàlida | «Missatge acceptat pel servidor SMTP» | Acceptació Haraka després de DATA; 200 esperat segons contracte, sense captura HTTP aportada |
+| Missatge de `avisos@laremesa.es`, «Prova d'enviament» | Gmail el rep | Recorregut real web→API→Haraka→Gmail acreditat per la prova de l’usuari |
+| Classificació | Spam; Gmail indica semblança amb missatges identificats prèviament com a spam | Recepció confirmada, entrada a safata principal no assolida; causa no determinada |
+| Autenticació del missatge | Original/capçaleres no disponibles | No afirmar SPF/DKIM/DMARC PASS ni extrapolar Mail-tester 10/10 |
+
+Inspecció nova de només lectura a les 19:51–19:54 UTC: SPF autoritza les dues IP del servidor, PTR directe/invers coherent IPv4/IPv6, DMARC `p=none`, selector DKIM `dec2026`, RSA 2048 i clau pública DNS coincident amb la derivada del servidor en dos resolutors i dos autoritatius. Signatura activada al Haraka efectiu. Detall, empremta pública, límits i accions a [LLIURABILITAT](LLIURABILITAT.md). No substitueix verificació del missatge concret.
+
+Aquesta sessió modifica només Markdown. Comprovació local: diff sense errors d’espais i enllaços locals dels documents vigents comprovats. No es repeteixen suites de codi ja acreditades perquè no canvia cap executable; les execucions de CI que desencadeni el push es registren a GitHub. Cap correu nou, desplegament, reinici, canvi de servei/DNS o secret d’API consultat; cap credencial publicada.
+
 ## Execució local verificada
 
 `cd app && npm test`: **11/11 superades**, cap fallada, amb Node 26.13.1 (Windows) i Node 22.24.0 (mateixa versió que cloud). `npm audit --omit=dev`: 0 vulnerabilitats conegudes en la consulta. Dependencies amb lockfile; Express 5.3.0 i Nodemailer 11.4.0. El primer rang de Nodemailer es va actualitzar abans de publicar després dels avisos d’audit; només s’utilitzen camps explícits validats.
@@ -23,7 +39,7 @@
 | Panell Chromium | fetch a API local amb resposta real, èxit/error visibles, camp de clau buidat, storage buit, sense desbordament mòbil |
 | Exposició de fitxers | `.env` i `clients.db` retornen 404; servidor HTTP de prova lligat a 127.0.0.1 |
 
-La prova de panell usa transport injectable en memòria; la prova SMTP recorre HTTP → API → Nodemailer → `smtp-server` amb TLS i AUTH. Això no equival a un enviament complet portal → Haraka cloud → Gmail. La prova del plugin comprova el seu verificador, no tota la integració d’`auth_base` d’Haraka. No s’han reproduït les proves històriques de lliurabilitat.
+La prova de panell usa transport injectable en memòria; la prova SMTP recorre HTTP → API → Nodemailer → `smtp-server` amb TLS i AUTH. Això, per si sol, no equival a un enviament complet portal → Haraka cloud → Gmail; la prova real posterior es registra separadament més avall. La prova del plugin comprova el seu verificador, no tota la integració d’`auth_base` d’Haraka. No s’han reproduït les proves històriques de lliurabilitat.
 
 `bash -n deploy.sh`, helper de certificat i hook de renovació: sintaxi validada. `bash deploy.sh --plan`: sortida revisada sense efectes. No hi ha WSL ni Docker operatius en aquest Windows; no s’ha simulat localment una instal·lació completa de paquets/systemd.
 
