@@ -11,6 +11,7 @@ npx playwright install chromium
 npm test
 cd ..
 bash -n deploy.sh
+python3 -m unittest discover -s deploy/tests -v
 bash deploy.sh --plan
 ```
 
@@ -63,11 +64,11 @@ El directori de DB es gestiona des del desplegador (2770, grup `proj2-data`, fit
 
 Abans del canvi: confirmar DNS A/AAAA dels dos noms, accés públic als ports 80/443, SSH de recuperació, espai lliure i revisió del commit. No crear AAAA si no hi ha IPv6 funcional. No cal enviar missatges per desplegar.
 
-1. Obtenir la branca aprovada al checkout `/root/correu_smtp`, sense `reset --hard` ni substituir canvis del company. `git fetch origin` i `git switch feature/api-portal-cloud` només amb arbre net; en cas de divergència utilitzar un checkout separat.
+1. Obtenir la branca aprovada en un worktree separat de `/root/correu_smtp`, sense `reset --hard` ni substituir canvis del company. Fer `git fetch origin`, comprovar el commit remot i crear un worktree nou per a `feature/api-portal-cloud`; no canviar master del checkout original ni reutilitzar un directori brut.
 2. Executar `sudo bash deploy.sh --check` i revisar `--plan`.
-3. Executar `sudo bash deploy.sh --apply`. Guarda backup abans de migrar; instal·la nginx/Certbot si falten; crea usuari API i grup de dades; prepara release, compte intern, plugin AUTH i unitat. Reinicia Haraka només si canvia AUTH. Reinicia només l’API a cada release.
-4. Publica HTTP-01 via webroot; reutilitza certificat web vàlid que cobreixi `laremesa.es` o n’emet un separat. Reconfigura amb `certbot reconfigure --webroot`, sense regenerar el certificat SMTP. Reemplaça l’antic hook incondicional per un hook que comprova línia i canvis abans del reinici. Valida nginx abans de recarregar.
-5. Executa dry-run de les dues línies sense `--run-deploy-hooks`, activa `certbot.timer`, verifica HTTPS local amb nom real i escoltes.
+3. Executar `sudo bash deploy.sh --apply`. Verifica un snapshot privat abans de mutar runtime. **Instal·la el hook acotat d’Haraka abans dels paquets i de qualsevol invocació Certbot, inclosa `certonly`**. Instal·la nginx/Certbot si falten; crea usuari API i grup de dades; prepara release, compte intern, plugin AUTH i unitat. Reinicia Haraka només si canvia AUTH o el drop-in de permisos. Reinicia només l’API a cada release.
+4. Publica HTTP-01 via webroot; reutilitza certificat web vàlid que cobreixi `laremesa.es` o n’emet un separat. Reconfigura amb `certbot reconfigure --webroot`, sense regenerar el certificat SMTP. El nou hook ja és actiu; comprova línia i canvis abans de reiniciar SMTP. Valida nginx abans de recarregar.
+5. Executa dry-run de les dues línies sense `--run-deploy-hooks` i amb `--no-directory-hooks`, activa `certbot.timer`, verifica HTTPS local amb nom real i escoltes.
 6. Des de Windows, verificar HTTPS públic i rebuig TCP directe a 3000/1025/8025; comprovar el panell al navegador. Si s’autoritza un enviament final, fer-ne un a una bústia controlada i registrar separadament acceptació SMTP i recepció.
 
 No es modifiquen SPF/DKIM/DMARC, la cua, el magatzem de Mailpit ni les claus privades SMTP. No es canvien regles de xarxa: comprovar explícitament el tallafoc del proveïdor. El compte intern només pot fer AUTH per loopback. La publicació del portal permet peticions des d’Internet; la quota API no limita l’SMTP directe dels clients.
@@ -76,8 +77,19 @@ No es modifiquen SPF/DKIM/DMARC, la cua, el magatzem de Mailpit ni les claus pri
 
 `GET /api/salut` comprova accés a l’esquema SQLite; és salut bàsica, no comprova cua, espai ni lliurament. Revisar `systemctl status proj2-api nginx proj2-haraka certbot.timer`, escoltes i resultat de renovació. No hi ha alertes ni plataforma de mètriques desplegada en aquest increment.
 
-Els backups queden a `/var/backups/proj2-api/<instant>` (root 0700) amb SQLite consistent, plugin anterior, configuració nginx, renovació, hooks, `.env` si existia, unitat/drop-in anterior i enllaç de release. Releases anteriors es conserven; la retenció i còpia fora del host són pendents. Un error atura el script i mostra només ruta de backup. **No hi ha rollback automàtic de dades o configuració**.
+Els backups queden a `/var/backups/proj2-api/<instant>` (root 0700). `deploy/snapshot.py create RUTA_NOVA` crea còpies SQLite **en línia** de clients i Mailpit, i arxiva la configuració nginx, `/etc/letsencrypt` complet (certificats, claus i estat ACME), secrets API si existien, unitats/drop-in i configuració Haraka/DKIM/AUTH. Inclou permisos originals, estat enabled/active dels serveis i enllaç de release anterior. Manifest amb SHA-256, lectura de l’arxiu i `integrity_check` de cada còpia validats abans d’activar res. Fitxers 0600; no mostrar ni exportar-ne el contingut a GitHub.
 
-Recuperació amb SSH en la mateixa finestra: aturar `proj2-api`; recuperar l’enllaç `current` anterior i la unitat API des del backup si existien (o deixar l’API aturada a la primera instal·lació); restaurar el plugin AUTH anterior només si el canvi ha causat la incidència i reiniciar Haraka una vegada; restaurar els fitxers nginx afectats, retirar només els dos enllaços `proj2-*` nous si abans no existien, executar `nginx -t` abans de recarregar; restaurar renovació/hooks i verificar-ne la coherència. No esborrar certificats emesos ni dades noves. Les columnes additives són compatibles amb el plugin antic: no cal restaurar SQLite per tornar a l’SMTP anterior.
+La cua activa no es modifica ni s’atura: aquest snapshot no promet una còpia coherent en un instant de la cua SMTP. Mailpit sí que té còpia consistent del seu DB. Cal mantenir la cua original per a la recuperació d’aquest increment. Retenció, backup extern i recuperació del host complet continuen pendents.
+
+Un checkpoint privat `state.json` registra cada fase abans de tocar-la. Errors, SIGINT i SIGTERM marquen la fase fallida; `/var/lib/proj2-deploy/incomplete` bloqueja nous `--apply` i fa fallar `--check` fins que l’operador hagi revisat i resolt l’estat. Això també cobreix una fallada de la verificació final. SIGKILL o pèrdua d’alimentació deixen el marcador i l’última fase registrada. Un error durant el backup, abans de canviar el runtime, no activa aquest marcador. Els enllaços temporals de release tenen noms únics per intent. **No es fa rollback automàtic de dades, secrets, certificats o serveis**: podria destruir canvis posteriors o restaurar `standalone` mentre nginx ocupa 80.
+
+```bash
+sudo python3 deploy/snapshot.py verify /var/backups/proj2-api/INSTANT
+sudo python3 deploy/snapshot.py plan /var/backups/proj2-api/INSTANT
+```
+
+La primera ordre verifica el snapshot; la segona mostra fase i passos de recuperació sense aplicar-los. Abans d’extreure res, consultar el manifest i seleccionar només els fitxers afectats de `config.tar.gz`; no extreure tot `/etc` sobre una instal·lació viva. Després de recuperar i verificar serveis, l’operador pot retirar únicament el marcador `incomplete`, conservant el snapshot i el seu historial. Una reexecució no pot resoldre’l de manera implícita.
+
+Recuperació amb una segona sessió SSH oberta: aturar `proj2-api`; recuperar l’enllaç `current` anterior i la unitat API des del backup si existien (o deixar l’API aturada a la primera instal·lació); restaurar el plugin AUTH anterior només si el canvi ha causat la incidència i reiniciar Haraka una vegada; restaurar els fitxers nginx afectats, retirar només els dos enllaços `proj2-*` nous si abans no existien, executar `nginx -t` abans de recarregar. Reconciliar renovació, webroot i hooks: **no restaurar l’antic hook incondicional ni `standalone` amb nginx ocupant 80**. No esborrar certificats emesos ni dades noves. Les columnes additives són compatibles amb el plugin antic: no cal restaurar SQLite per tornar a l’SMTP anterior. Cap ordre de recuperació forma part de `--check`.
 
 Si cal restaurar DB per corrupció, aturar tots els escriptors (API i qualsevol alta administrativa; revisar accés SMTP), fer una còpia privada de l’estat actual, validar la integritat de la instantània i restaurar-la amb permisos `proj2-haraka:proj2-data` 0660; reconciliar compte intern i `.env` abans d’arrencar. Això pot perdre canvis posteriors: decisió expressa de l’operador. No substituir mai la cua ni el DB de Mailpit. Recuperació descrita però encara no assajada al cloud.

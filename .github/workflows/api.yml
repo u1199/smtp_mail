@@ -25,8 +25,10 @@ jobs:
         working-directory: app
       - name: Validate deployment syntax and plan
         run: |
+          python3 -m unittest discover -s deploy/tests -v
           bash -n deploy.sh
           bash -n deploy/certificate.sh
+          bash -n deploy/failure.sh
           sh -n deploy/renew-haraka.sh
           bash deploy.sh --plan
       - name: Validate nginx and systemd without deployment

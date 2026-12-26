@@ -8,6 +8,7 @@ node_modules/
 test-results/
 playwright-report/
 *.log
+__pycache__/
 base-haraka/config/internalcmd_key
 
 *.pem

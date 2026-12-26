@@ -3,13 +3,14 @@
 set -Eeuo pipefail
 cd "$(dirname "$0")"
 source deploy/certificate.sh
+source deploy/failure.sh
 mode=${1:---plan}
 if [[ "$mode" == --plan ]]; then
   cat <<'PLAN'
 Cloud MVP plan (no changes made):
   1. Check Node >=22.16, active Haraka, DB, listeners and certificate.
-  2. Private backups of SQLite, config, units, nginx and certificate renewal settings.
-  3. Install nginx/certbot packages; create API service user and shared DB group.
+  2. Verify private online SQLite/config/certificate backups and record checkpoints.
+  3. Scope Haraka hook BEFORE package/Certbot operations; install prerequisites.
   4. Install immutable API release; migrate SQLite; provision internal SMTP secret once.
   5. Update AUTH plugin and DB permissions drop-in; restart Haraka only if changed.
   6. Start localhost API; configure nginx HTTP ACME webroot.
@@ -18,7 +19,7 @@ Cloud MVP plan (no changes made):
   9. Check local HTTPS/API/listeners and certbot renew --dry-run (no deploy hooks).
 Preserves clients, secrets, DKIM, SMTP certificate, queue, Mailpit and its messages.
 Requires existing cloud SMTP installation. No bootstrap or firewall removal.
-Failure leaves private backup and explicit recovery instructions; no DB auto-restore.
+Failure records the last phase and blocks blind re-execution; no live data auto-restore.
 PLAN
   exit 0
 fi
@@ -31,6 +32,21 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a
 systemctl is-active --quiet proj2-haraka
 [[ -f "$db" && -f "$haraka/plugins/auth_clients.js" ]]
 cert_covers /etc/letsencrypt/live/correu.laremesa.es/fullchain.pem correu.laremesa.es
+python3 - <<'PY'
+import shutil,sqlite3
+for path in ('/var/backups', '/opt', '/var/lib/proj2-haraka'):
+    if shutil.disk_usage(path).free < 2 * 1024**3:
+        raise SystemExit('Insufficient free space (minimum 2 GiB).')
+c=sqlite3.connect('file:/var/lib/proj2-haraka/clients.db?mode=ro', uri=True)
+try:
+    if c.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+        raise SystemExit('Clients DB check failed.')
+finally:
+    c.close()
+PY
+if [[ -e /var/lib/proj2-deploy/incomplete ]]; then
+  echo 'Previous deployment incomplete. Inspect private checkpoint and recovery plan before continuing.' >&2; exit 1
+fi
 # Do not publish previously private auxiliary ports accidentally.
 if ss -H -ltn | awk '$4 ~ /:(1025|8025|3000)$/ && $4 !~ /^127\.0\.0\.1:/ {bad=1} END{exit !bad}'; then
   echo 'Auxiliary listener is public; stop and review.' >&2; exit 1
@@ -43,22 +59,35 @@ stamp=$(date -u +%Y%m%dT%H%M%SZ)-$$
 backup=/var/backups/proj2-api/$stamp
 mkdir -p "$backup"
 chmod 0700 /var/backups/proj2-api "$backup"
+phase=backup
+python=python3
+snapshot_tool=deploy/snapshot.py
+state_dir=/var/lib/proj2-deploy
+mutations_started=0
+trap 'deployment_failed $?' ERR
+trap 'deployment_failed 130' INT
+trap 'deployment_failed 143' TERM
 export DB_PATH="$db"
-# SQLite online backup, including any committed WAL content. Never copy a live DB.
-python3 - "$db" "$backup/clients.db" <<'PY'
-import sqlite3,sys
-with sqlite3.connect(sys.argv[1]) as source, sqlite3.connect(sys.argv[2]) as dest:
-    source.backup(dest)
-    assert dest.execute('pragma integrity_check').fetchone()[0] == 'ok'
-PY
+# Includes SMTP/DKIM/Let's Encrypt config and online clients/Mailpit snapshots.
+python3 deploy/snapshot.py create "$backup"
 cp -a "$haraka/plugins/auth_clients.js" "$backup/auth_clients.js"
 for p in /etc/nginx /etc/letsencrypt/renewal /etc/letsencrypt/renewal-hooks /etc/proj2-api /etc/systemd/system/proj2-api.service /etc/systemd/system/proj2-haraka.service.d; do
   [[ ! -e "$p" ]] || cp -a --parents "$p" "$backup/"
 done
 readlink /opt/proj2-api/current > "$backup/previous-release" || true
-trap 'echo "Deployment stopped. Private backup: $backup. See docs/INSTALLACIO.md recovery; do not restore a live DB blindly." >&2' ERR
+python3 deploy/snapshot.py verify "$backup"
+install -d -m 0700 /var/lib/proj2-deploy
+printf '%s\n' "$backup" > /var/lib/proj2-deploy/incomplete
+mutations_started=1
+# This replacement must precede ALL Certbot invocations, including certonly,
+# and package operations that could activate a renewal timer.
+checkpoint renewal-hook
+install -d -m 0755 /etc/letsencrypt/renewal-hooks/deploy
+install -m 0750 deploy/renew-haraka.sh /etc/letsencrypt/renewal-hooks/deploy/haraka.sh
+checkpoint packages
 apt-get update -qq
 apt-get install -y nginx certbot python3-certbot-nginx
+checkpoint release-and-permissions
 getent group proj2-data >/dev/null || groupadd --system proj2-data
 id proj2-api >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin --gid proj2-data proj2-api
 usermod -a -G proj2-data proj2-haraka
@@ -82,12 +111,14 @@ runuser -u proj2-api -- env npm_config_cache=/tmp/proj2-api-npm npm ci --prefix 
 chown -R root:root "$release"
 chmod -R go-w "$release"
 chmod -R a+rX "$release"
+checkpoint schema-and-internal-credential
 node - "$release/app/db.js" "$db" "$backup/schema" <<'JS'
 require(process.argv[2]).migrate(process.argv[3], process.argv[4]).catch(() => { console.error('Schema migration failed.'); process.exitCode=1; });
 JS
 mkdir -p /etc/proj2-api
 chmod 0700 /etc/proj2-api
 node "$release/app/provision-internal.js"
+checkpoint smtp-activation
 changed=0
 if ! cmp -s base-haraka/plugins/auth_clients.js "$haraka/plugins/auth_clients.js"; then
   install -o root -g proj2-haraka -m 0640 base-haraka/plugins/auth_clients.js "$haraka/plugins/auth_clients.js"
@@ -107,20 +138,24 @@ if ! cmp -s "$backup/api-db.conf.new" /etc/systemd/system/proj2-haraka.service.d
   changed=1
 fi
 install -m 0644 deploy/proj2-api.service /etc/systemd/system/
-ln -s "$release" /opt/proj2-api/current.new
-mv -Tf /opt/proj2-api/current.new /opt/proj2-api/current
+# Unique staging link: a leftover link from a failed attempt cannot block retry.
+ln -s "$release" "/opt/proj2-api/current.$stamp"
+mv -Tf "/opt/proj2-api/current.$stamp" /opt/proj2-api/current
 systemctl daemon-reload
 if [[ "$changed" == 1 ]]; then systemctl restart proj2-haraka; fi
+checkpoint api-activation
 systemctl enable proj2-api >/dev/null
 systemctl restart proj2-api
 for i in {1..20}; do curl -fsS http://127.0.0.1:3000/api/salut >/dev/null && break; sleep 1; done
 curl -fsS http://127.0.0.1:3000/api/salut >/dev/null
+checkpoint nginx-http
 install -d -m 0755 /var/www/proj2-acme /var/www/proj2-acme/.well-known /var/www/proj2-acme/.well-known/acme-challenge
 install -m 0644 deploy/nginx-http.conf /etc/nginx/sites-available/proj2-http
 ln -sf /etc/nginx/sites-available/proj2-http /etc/nginx/sites-enabled/proj2-http
 nginx -t
 systemctl enable nginx >/dev/null
 systemctl reload-or-restart nginx
+checkpoint certificates
 # Reuse any existing valid lineage covering the web name; never alter SMTP SANs.
 cert_path=
 for cert in /etc/letsencrypt/live/*/fullchain.pem; do
@@ -130,25 +165,27 @@ if [[ -z "$cert_path" ]]; then
   certbot certonly --webroot -w /var/www/proj2-acme --cert-name laremesa.es -d laremesa.es --non-interactive --agree-tos --register-unsafely-without-email
   cert_path=/etc/letsencrypt/live/laremesa.es
 fi
-# Scope the old unconditional hook before any Certbot operation.
-install -m 0750 deploy/renew-haraka.sh /etc/letsencrypt/renewal-hooks/deploy/haraka.sh
 # Certbot 2.9 supports reconfigure and validates with staging before saving options.
 for lineage in correu.laremesa.es "$(basename "$cert_path")"; do
   if ! grep -q '^authenticator = webroot$' "/etc/letsencrypt/renewal/$lineage.conf"; then
-    certbot reconfigure --cert-name "$lineage" --webroot -w /var/www/proj2-acme --non-interactive
+    certbot reconfigure --cert-name "$lineage" --webroot -w /var/www/proj2-acme --non-interactive --no-directory-hooks
   fi
 done
 printf '#!/bin/sh\nset -eu\nnginx -t && systemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/proj2-nginx.sh
 chmod 0750 /etc/letsencrypt/renewal-hooks/deploy/proj2-nginx.sh
+checkpoint nginx-https
 sed "s|CERT_PATH|$cert_path|g" deploy/nginx-https.conf > /etc/nginx/sites-available/proj2-https
 chmod 0644 /etc/nginx/sites-available/proj2-https
 ln -sf /etc/nginx/sites-available/proj2-https /etc/nginx/sites-enabled/proj2-https
 nginx -t
 systemctl reload nginx
 # No --run-deploy-hooks: staging must not restart Haraka.
-certbot renew --dry-run --cert-name correu.laremesa.es
-[[ "$cert_path" == /etc/letsencrypt/live/correu.laremesa.es ]] || certbot renew --dry-run --cert-name "$(basename "$cert_path")"
+checkpoint renewal-validation
+certbot renew --dry-run --cert-name correu.laremesa.es --no-directory-hooks
+[[ "$cert_path" == /etc/letsencrypt/live/correu.laremesa.es ]] || certbot renew --dry-run --cert-name "$(basename "$cert_path")" --no-directory-hooks
 systemctl enable --now certbot.timer >/dev/null
 curl -fsS --resolve laremesa.es:443:127.0.0.1 https://laremesa.es/api/salut >/dev/null
+rm /var/lib/proj2-deploy/incomplete
 bash deploy.sh --check
+python3 deploy/snapshot.py mark "$backup" complete success
 echo "Cloud MVP deployed. Backup: $backup. Verify public ports and browser separately. No message was sent."

@@ -1,0 +1,87 @@
+import importlib.util
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import subprocess
+import sys
+import os
+import unittest
+
+BASE = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('snapshot', BASE / 'deploy/snapshot.py')
+snapshot = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(snapshot)
+
+
+class DeploymentSafety(unittest.TestCase):
+    def test_failure_and_signal_record_phase_and_restore_incomplete_guard(self):
+        bash = os.environ.get('BASH_PATH', 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else 'bash')
+        script = '''set -Eeuo pipefail
+source "$1"
+python=$2; snapshot_tool=$3; backup=$4; state_dir=$5
+phase=api-activation; mutations_started=1
+trap 'deployment_failed $?' ERR
+trap 'deployment_failed 143' TERM
+if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
+'''
+        for scenario, expected in (('error', 1), ('signal', 143)):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temp:
+                backup = Path(temp) / 'backup'
+                backup.mkdir()
+                (backup / 'manifest.json').write_text('{}', encoding='utf-8')
+                args = [str(BASE / 'deploy/failure.sh'), sys.executable, str(BASE / 'deploy/snapshot.py'), str(backup), temp, scenario]
+                result = subprocess.run([bash, '-c', script, 'test-failure', *args], capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                self.assertTrue((Path(temp) / 'incomplete').exists())
+                history = json.loads((backup / 'state.json').read_text(encoding='utf-8'))
+                self.assertEqual(history[-1]['phase'], 'api-activation')
+                self.assertEqual(history[-1]['status'], 'failed')
+
+    def test_scoped_hook_installed_before_any_certbot_or_package_operation(self):
+        lines = (BASE / 'deploy.sh').read_text(encoding='utf-8').splitlines()
+        hook = next(i for i, line in enumerate(lines) if line.startswith('install -m 0750 deploy/renew-haraka.sh '))
+        operations = [i for i, line in enumerate(lines) if line.lstrip().startswith(('certbot ', 'apt-get '))]
+        self.assertTrue(operations)
+        self.assertTrue(all(hook < i for i in operations), 'Old Haraka hook could run before replacement')
+
+    def test_private_snapshot_online_sqlite_and_corruption_detection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / 'root'
+            for name in snapshot.DATABASES.values():
+                file = root / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                with closing(sqlite3.connect(file)) as db:
+                    db.execute('CREATE TABLE sample(value TEXT)')
+                    db.execute("INSERT INTO sample VALUES('preserved')")
+                    db.commit()
+            cert_dir = root / 'etc/letsencrypt/live/test'
+            cert_dir.mkdir(parents=True)
+            (cert_dir / 'fixture.txt').write_text('private fixture', encoding='utf-8')
+            output = Path(temp) / 'backup'
+            snapshot.create_snapshot(output, root, services=False)
+            manifest = snapshot.verify_snapshot(output)
+            self.assertEqual(len(manifest['databases']), 2)
+            with closing(sqlite3.connect(output / 'clients.db')) as db:
+                self.assertEqual(db.execute('SELECT value FROM sample').fetchone()[0], 'preserved')
+            snapshot.checkpoint(output, 'certificates', 'failed')
+            state = json.loads((output / 'state.json').read_text(encoding='utf-8'))
+            self.assertEqual(state[-1]['phase'], 'certificates')
+            self.assertEqual(state[-1]['status'], 'failed')
+            with self.assertRaises(RuntimeError):
+                snapshot.create_snapshot(output, root, services=False)
+            with (output / 'config.tar.gz').open('ab') as file:
+                file.write(b'corruption')
+            with self.assertRaises(RuntimeError):
+                snapshot.verify_snapshot(output)
+
+    def test_missing_clients_db_never_produces_valid_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(RuntimeError):
+                snapshot.create_snapshot(Path(temp) / 'backup', Path(temp) / 'root', services=False)
+            self.assertFalse((Path(temp) / 'backup/manifest.json').exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

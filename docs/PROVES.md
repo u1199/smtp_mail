@@ -31,6 +31,10 @@ La prova de panell usa transport injectable en memòria; la prova SMTP recorre H
 
 La primera CI havia passat proves i nginx però fallava perquè setup-node no proporciona `/usr/bin/node`. L’entorn efímer del runner crea l’enllaç necessari; el camí real `/usr/bin/node` ja existeix al cloud. No s’ha modificat el camí del servei per adaptar-lo al runner. La prova no executa `deploy.sh --apply` complet ni acredita renovació ACME o funcionament amb Haraka real.
 
+## Ajust de seguretat del desplegador (26/12)
+
+La nova regressió reprodueix l’ordre incorrecte (hook després de `certonly`) i passa després de moure la instal·lació del hook abans de totes les invocacions Certbot i paquets. `python3 -m unittest discover -s deploy/tests -v`: 4 proves locals superades. Comproven ordre, snapshots SQLite consistents, detecció de corrupció/còpia incompleta i registre de fase/marcador davant error i SIGTERM. Les 11 proves d’API/portal continuen superades. Les dades de fixture no són dades del cloud. CI incorpora aquestes comprovacions. La recuperació no restaura dades vives automàticament.
+
 ## Pendent abans de donar per desplegat
 
 - Aplicar la migració i el compte intern a dades cloud després de backup i aprovació.
