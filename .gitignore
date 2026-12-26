@@ -1,5 +1,13 @@
 node_modules/
 .env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+test-results/
+playwright-report/
+*.log
 base-haraka/config/internalcmd_key
 
 *.pem
