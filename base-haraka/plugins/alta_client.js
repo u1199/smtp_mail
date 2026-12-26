@@ -1,27 +1,37 @@
-// Dona d'alta un client (o li canvia la contrasenya si ja existeix).
-// Ús: node alta_client.js usuari contrasenya
-
-const crypto = require('node:crypto')
-const { DatabaseSync } = require('node:sqlite')
-
-const usuari = process.argv[2]
-const contrasenya = process.argv[3]
-
-if (!usuari || !contrasenya) {
-    console.log('Ús: node alta_client.js usuari contrasenya')
-    process.exit(1)
-}
-
-// Obrim la base de dades (si no existeix, es crea)
-const db = new DatabaseSync('/var/lib/proj2-haraka/clients.db')
-db.exec('CREATE TABLE IF NOT EXISTS clients (usuari TEXT PRIMARY KEY, hash TEXT)')
-
-// No guardem la contrasenya, sinó el seu hash amb una sal aleatòria
-const sal = crypto.randomBytes(16).toString('hex')
-const hash = crypto.scryptSync(contrasenya, sal, 64).toString('hex')
-
-// Desem el client (si ja existia, se substitueix)
-db.prepare('INSERT OR REPLACE INTO clients VALUES (?, ?)').run(usuari, sal + ':' + hash)
-db.close()
-
-console.log('Client desat:', usuari)
+'use strict';
+const { openDb, keyHash, newKey, passwordHash } = require('../../app/db');
+const { mailbox } = require('../../app/validation');
+const { readFileSync } = require('node:fs');
+const [action, user, from] = process.argv.slice(2);
+let db;
+try {
+  if (!['create', 'rotate', 'revoke', 'suspend', 'activate', 'sender', 'password'].includes(action) || !/^[a-zA-Z0-9_.@-]{1,128}$/.test(user || '')) throw new Error();
+  db = openDb();
+  if (db.prepare('SELECT usuari FROM smtp_internal WHERE usuari=?').get(user)) throw new Error();
+  if (action === 'create') {
+    if (!mailbox(from)) throw new Error();
+    const password = readFileSync(0, 'utf8').trimEnd();
+    if (password.length < 16 || password.length > 1024) throw new Error();
+    const key = newKey();
+    db.prepare('INSERT INTO clients(usuari,hash,authorized_from,api_key_hash) VALUES(?,?,?,?)').run(user, passwordHash(password), from, keyHash(key));
+    process.stdout.write(key + '\n');
+  } else {
+    if (!db.prepare('SELECT usuari FROM clients WHERE usuari=?').get(user)) throw new Error();
+    if (action === 'rotate') {
+      const key = newKey();
+      db.prepare('UPDATE clients SET api_key_hash=? WHERE usuari=?').run(keyHash(key), user);
+      process.stdout.write(key + '\n');
+    } else if (action === 'revoke') db.prepare('UPDATE clients SET api_key_hash=NULL WHERE usuari=?').run(user);
+    else if (action === 'sender') {
+      if (!mailbox(from)) throw new Error();
+      db.prepare('UPDATE clients SET authorized_from=? WHERE usuari=?').run(from, user);
+    } else if (action === 'password') {
+      const password = readFileSync(0, 'utf8').trimEnd();
+      if (password.length < 16 || password.length > 1024) throw new Error();
+      db.prepare('UPDATE clients SET hash=? WHERE usuari=?').run(passwordHash(password), user);
+    } else db.prepare('UPDATE clients SET active=? WHERE usuari=?').run(action === 'activate' ? 1 : 0, user);
+  }
+} catch {
+  console.error('Operació rebutjada. Ús: alta_client.js create|rotate|revoke|suspend|activate|sender|password usuari [remitent]. Migra primer; contrasenya nova per stdin (mínim 16 caràcters).');
+  process.exitCode = 1;
+} finally { db?.close(); }

@@ -1,5 +1,14 @@
 node_modules/
 .env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+test-results/
+playwright-report/
+*.log
+__pycache__/
 base-haraka/config/internalcmd_key
 
 *.pem

@@ -1,0 +1,85 @@
+name: API and deployment checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: ['22.24.0', '26']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npm test
+        working-directory: app
+      - run: npm audit --omit=dev
+        working-directory: app
+      - name: Validate deployment syntax and plan
+        run: |
+          python3 -m unittest discover -s deploy/tests -v
+          bash -n deploy.sh
+          bash -n deploy/certificate.sh
+          bash -n deploy/failure.sh
+          sh -n deploy/renew-haraka.sh
+          bash deploy.sh --plan
+      - name: Validate nginx and systemd without deployment
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx
+          temp_dir=$(mktemp -d)
+          trap 'rm -rf "$temp_dir"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=laremesa.es -addext subjectAltName=DNS:laremesa.es -keyout "$temp_dir/privkey.pem" -out "$temp_dir/fullchain.pem" 2>/dev/null
+          echo 'events {}' > "$temp_dir/nginx.conf"
+          echo 'http {' >> "$temp_dir/nginx.conf"
+          cat deploy/nginx-http.conf >> "$temp_dir/nginx.conf"
+          sed "s|CERT_PATH|$temp_dir|g" deploy/nginx-https.conf >> "$temp_dir/nginx.conf"
+          echo '}' >> "$temp_dir/nginx.conf"
+          sudo nginx -t -c "$temp_dir/nginx.conf"
+          test -x /usr/bin/node || sudo ln -s "$(command -v node)" /usr/bin/node
+          sudo systemd-analyze verify deploy/proj2-api.service deploy/proj2-haraka.service
+      - name: Smoke test API service and SQLite permissions on disposable runner
+        run: |
+          sudo groupadd --system proj2-data
+          sudo useradd --system --no-create-home --shell /usr/sbin/nologin --gid proj2-data proj2-api
+          sudo mkdir -p /opt/proj2-api/current /var/lib/proj2-haraka
+          sudo cp -r app /opt/proj2-api/current/app
+          sudo chmod -R a+rX /opt/proj2-api
+          sudo node /opt/proj2-api/current/app/db.js
+          sudo node /opt/proj2-api/current/app/provision-internal.js
+          sudo chown root:proj2-data /var/lib/proj2-haraka
+          sudo chmod 2770 /var/lib/proj2-haraka
+          sudo chown root:proj2-data /var/lib/proj2-haraka/clients.db
+          sudo chmod 0660 /var/lib/proj2-haraka/clients.db
+          sudo install -m 0644 deploy/proj2-api.service /etc/systemd/system/
+          # A harmless dependency stub. No Haraka installation, no SMTP delivery.
+          printf '[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\n' | sudo tee /etc/systemd/system/proj2-haraka.service >/dev/null
+          sudo systemctl daemon-reload
+          sudo systemctl start proj2-api
+          trap 'sudo systemctl stop proj2-api proj2-haraka' EXIT
+          for i in {1..15}; do curl -fsS http://127.0.0.1:3000/api/salut >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/api/salut >/dev/null
+          sudo runuser -u proj2-api -- test ! -r /etc/proj2-api/.env
+          sudo node - <<'JS'
+          const assert = require('node:assert/strict');
+          const { openDb, newKey, keyHash } = require('/opt/proj2-api/current/app/db');
+          const db = openDb(), key = newKey();
+          db.prepare('INSERT INTO clients(usuari,authorized_from,api_key_hash) VALUES(?,?,?)').run('ci', 'sender@example.test', keyHash(key));
+          fetch('http://127.0.0.1:3000/api/enviar', {
+            method: 'POST', headers: { Authorization: 'Bearer '+key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ destinatari:'recipient@example.test', assumpte:'CI local', text:'Local only' })
+          }).then(async r => {
+            // No SMTP listener exists: reaching 503 after reservation proves DB write.
+            assert.equal(r.status, 503);
+            assert.equal(db.prepare('SELECT count FROM api_usage').get().count, 1);
+            db.close(); console.log('Sandbox: localhost API, private env and SQLite writes verified.');
+          }).catch(() => { db.close(); console.error('Sandbox smoke test failed.'); process.exitCode=1; });
+          JS
