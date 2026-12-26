@@ -35,6 +35,18 @@ La primera CI havia passat proves i nginx però fallava perquè setup-node no pr
 
 La nova regressió reprodueix l’ordre incorrecte (hook després de `certonly`) i passa després de moure la instal·lació del hook abans de totes les invocacions Certbot i paquets. `python3 -m unittest discover -s deploy/tests -v`: 4 proves locals superades. Comproven ordre, snapshots SQLite consistents, detecció de corrupció/còpia incompleta i registre de fase/marcador davant error i SIGTERM. Les 11 proves d’API/portal continuen superades. Les dades de fixture no són dades del cloud. CI incorpora aquestes comprovacions. La recuperació no restaura dades vives automàticament.
 
+[CI de l’ajust 1df4ac8](https://github.com/u1199/smtp_mail/actions/runs/51990205623): superada en Node 22.24.0 i 26, amb les quatre proves noves, onze proves API/portal, audit, nginx, unitats i smoke test de permisos.
+
+## Precondicions cloud verificades sense desplegar (26/12)
+
+- Worktree separat `/root/correu_smtp-api-portal`, branca `feature/api-portal-cloud`, desplegador `1df4ac8`. `bash /root/correu_smtp-api-portal/deploy.sh --check` ha retornat 0. No s’ha executat el desplegador antic de master. Checkout original conservat a `5cb822d`, sense sobreescriure canvis.
+- DNS comprovat des del servidor i Windows: A dels dos noms coincideix amb IPv4 del servidor; AAAA de `correu.laremesa.es` coincideix amb la seva IPv6 global. `laremesa.es` no té AAAA en les consultes efectuades.
+- Uns 93 GiB lliures. DB de clients `quick_check=ok`. Haraka i Mailpit actius; receptors Mailpit només a loopback. SMTP 587 i SSH 22 accessibles des de Windows. Ports 80/443 encara sense nginx; 3000/1025/8025 no accessibles des de Windows. UFW inactiu, cap regla nft/input; no s’han alterat tallafocs. La disponibilitat HTTP-01 externa només es podrà provar quan s’autoritzi nginx; no acredita el tallafoc del proveïdor ni connectivitat externa IPv6.
+- Certificat SMTP existent: únicament SAN `correu.laremesa.es`, vàlid fins 25/03/2027; certificat i hook no modificats. Renovació actual encara `standalone`; `certbot.service` inactiu durant la preparació i timer actiu. No s’ha executat cap emissió, reconfiguració ni dry-run Certbot.
+- Accés root verificat amb sessions SSH independents, sense multiplexació. `sshd -t` correcte; `ssh.socket` actiu i habilitat (la unitat `ssh.service` és activa i s’activa per socket). No s’ha modificat SSH ni s’ha comprovat una consola de rescat del proveïdor.
+- Snapshot privat `/var/backups/proj2-api/preflight-20261226T183138Z`: clients i Mailpit amb còpia SQLite en línia, configuració SMTP/DKIM/AUTH, unitats i Let's Encrypt complet. Checksums, lectura d’arxiu i integritat de les dues còpies verificats; directori 0700, fitxers 0600. 158.357 bytes en aquell instant. La cua activa queda intacta, sense prometre còpia coherent en un instant; no és backup extern del host.
+- Empremtes d’AUTH, hook de renovació i unitat SMTP iguals abans/després de `--check`. Haraka conserva PID 24609 i instant d’arrencada del 26/12 a les 00:02:32 CET. Cap reinici, canvi de servei públic, correu extern, `--apply` o merge. El futur `--apply` farà un snapshot fresc abans de qualsevol canvi.
+
 ## Pendent abans de donar per desplegat
 
 - Aplicar la migració i el compte intern a dades cloud després de backup i aprovació.

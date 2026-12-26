@@ -23,6 +23,8 @@ Comprovacions puntuals de lectura via `ssh proj2-cloud`: checkout `/root/correu_
 
 ## Següent finestra autoritzada
 
+Preparació posterior a la revisió de PR #4: ordre del hook corregit abans de qualsevol Certbot/paquets, checkpoints i bloqueig de reexecució davant fallada parcial, backup ampliat i verificat. 4 proves de desplegament i 11 d’API superades, CI Node 22/26 verda. Worktree separat cloud preparat i `--check` de la branca nova superat; SSH independent i snapshot privat verificats. **L’usuari encara no ha autoritzat `--apply`**. Detall a [PROVES](PROVES.md#precondicions-cloud-verificades-sense-desplegar-2612).
+
 Revisar el pla i riscos de [desplegament](INSTALLACIO.md), executar `--check`, backup i `--apply`, verificar HTTPS i renovació dry-run, rebuig extern de ports interns i una demostració amb bústia controlada. Aturar-se davant errors; recuperar des del backup sense substituir dades vives. No donar per lliurat un missatge només perquè l’API respon 200.
 
 ## Pendents del producte aprovat
