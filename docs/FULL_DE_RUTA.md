@@ -1,31 +1,35 @@
 # Full de ruta · 26/12/2026
 
-Branca `feature/api-portal-cloud`, base `5cb822d`. **Increment API/portal implementat i provat localment; desplegament públic pendent d’aprovació.** No s’ha modificat producció. El producte complet definit pels acords Q2–Q18 encara té funcionalitats pendents.
+Branca `feature/api-portal-cloud`, base `5cb822d`. **Increment API/portal desplegat amb autorització sobre la revisió `04592a4` el 26/12/2026.** Panell: [https://laremesa.es/](https://laremesa.es/). Comprovacions crítiques d’aquesta finestra superades sense enviar correu extern. El producte complet definit pels acords Q2–Q18 encara té funcionalitats pendents.
 
 ## Transport existent
 
 El company ha migrat Haraka, STARTTLS, SMTP AUTH, DKIM i enviament extern al cloud, segons el context aportat, amb evidències de Gmail i Mail-tester 10/10. No s’han repetit aquestes proves ni s’ha enviat correu extern en aquest increment.
 
-Comprovacions puntuals de lectura via `ssh proj2-cloud`: checkout `/root/correu_smtp` net a `5cb822d`; Node 22.24.0; Haraka actiu amb usuari dedicat; una taula `clients(usuari,hash)` i un client; Mailpit a loopback 1025/8025; SMTP a 587; nginx encara absent; Certbot 2.9.0. Certificat SMTP del 25/12/2026 al 25/03/2027 amb SAN exclusiu `correu.laremesa.es`, renovador `standalone`. No s’han extret credencials ni contingut de correus.
+L’estat anterior (nginx absent, esquema antic i renovació `standalone`) es conserva a les [precondicions històriques](PROVES.md#precondicions-cloud-verificades-sense-desplegar-2612). El checkout original `/root/correu_smtp` continua a `5cb822d`; s’ha desplegat des del worktree separat `/root/correu_smtp-api-portal`, net i a `04592a4`. No s’han mostrat credencials ni contingut de correus.
 
 ## Increment implementat
 
 | Peça | Estat real |
 |---|---|
-| Migració SQLite additiva, backup en línia, integritat i repetició | Provat localment sobre fixture amb relacions |
+| Migració SQLite additiva, backup en línia, integritat i repetició | Aplicada al cloud amb còpia prèvia verificada; client i hash SMTP antics conservats, integrity_check=ok |
 | Alta sense reemplaçar, clau de 32 bytes, hash, rotació/revocació, suspensió | Provat; existents conserven SMTP i no obtenen autorització API implícita |
-| Identitat SMTP interna separada, .env privat, hash scrypt | Provisió i preservació provades localment; sense compte nou al cloud encara |
+| Identitat SMTP interna separada, .env privat, hash scrypt | Proveïda al cloud; AUTH real amb TLS verificat superat, sense MAIL/RCPT/DATA |
 | `POST /api/enviar`, Bearer, remitents, validació, límits | Proves positives/negatives superades |
-| Nodemailer STARTTLS, verificació de CA i nom, SMTP AUTH | Integració local amb receptor sintètic; negatives TLS/AUTH superades |
-| Formulari HTML/CSS/JS de mateixa API | Provat en Chromium amb fetch real, èxit/error i vista mòbil |
-| systemd, nginx HTTPS, Certbot webroot, desplegament incremental | Bash, nginx i unitats validats; API arrencada i permisos SQLite/.env comprovats a CI Ubuntu 24.04. Renovació ACME i execució cloud pendents |
+| Nodemailer STARTTLS, verificació de CA i nom, SMTP AUTH | Proves locals i verify real API→Haraka superats. SMTP públic STARTTLS/certificat/AUTH anunciat verificats des de Windows |
+| Formulari HTML/CSS/JS de mateixa API | Provat localment en Chromium; HTML públic HTTPS 200. No s’ha tramès correu des del panell cloud |
+| systemd, nginx HTTPS, Certbot webroot, desplegament incremental | Haraka/Mailpit/API/nginx/timer actius i habilitats; HTTPS 200, HTTP 301, dues renovacions dry-run superades; ports auxiliars confinats |
 | Publicació GitHub | Branca publicada i [PR #4 en esborrany](https://github.com/u1199/smtp_mail/pull/4); CI verda en Node 22/26; no merge a master |
 
-## Següent finestra autoritzada
+## Resultat de la finestra autoritzada
 
-Preparació posterior a la revisió de PR #4: ordre del hook corregit abans de qualsevol Certbot/paquets, checkpoints i bloqueig de reexecució davant fallada parcial, backup ampliat i verificat. 4 proves de desplegament i 11 d’API superades, CI Node 22/26 verda. Worktree separat cloud preparat i `--check` de la branca nova superat; SSH independent i snapshot privat verificats. **L’usuari encara no ha autoritzat `--apply`**. Detall a [PROVES](PROVES.md#precondicions-cloud-verificades-sense-desplegar-2612).
+S’ha invocat `sudo bash /root/correu_smtp-api-portal/deploy.sh --apply` una sola vegada, sobre `04592a4`, després de verificar commit net, Haraka actiu i SSH independent. Snapshot nou `/var/backups/proj2-api/20261226T183845Z-50382`, creat i verificat abans dels canvis. Hook acotat instal·lat abans de paquets/Certbot. Reinici necessari d’Haraka per AUTH/drop-in; Mailpit manté el PID anterior. Sense canvis al tallafoc ni restauracions automàtiques.
 
-Revisar el pla i riscos de [desplegament](INSTALLACIO.md), executar `--check`, backup i `--apply`, verificar HTTPS i renovació dry-run, rebuig extern de ports interns i una demostració amb bústia controlada. Aturar-se davant errors; recuperar des del backup sense substituir dades vives. No donar per lliurat un missatge només perquè l’API respon 200.
+Checkpoint final `complete/success` a les 18:46:04 UTC i marcador `incomplete` absent. `--check` posterior correcte. Clients/hashes, dades de Mailpit i fitxers SMTP TLS/DKIM preservats. HTTPS públic i SMTP TLS/AUTH verificats sense enviament; renovació de les dues línies via webroot i dry-run correcte. Detall i incidències a [PROVES](PROVES.md#desplegament-controlat-de-04592a4-2612).
+
+## Següents comprovacions autoritzables
+
+Assignar remitent i emetre API key del client en canal privat amb l’operador; no s’han generat claus de client en aquesta finestra. Quan s’autoritzi enviar correu, provar un missatge des del panell a bústia controlada i diferenciar acceptació SMTP de recepció real. No repetir `--apply` ni fusionar la PR sense una nova autorització. Restauració assajada i persistència després d’un reinici del host continuen pendents.
 
 ## Pendents del producte aprovat
 

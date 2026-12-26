@@ -47,15 +47,45 @@ La nova regressió reprodueix l’ordre incorrecte (hook després de `certonly`)
 - Snapshot privat `/var/backups/proj2-api/preflight-20261226T183138Z`: clients i Mailpit amb còpia SQLite en línia, configuració SMTP/DKIM/AUTH, unitats i Let's Encrypt complet. Checksums, lectura d’arxiu i integritat de les dues còpies verificats; directori 0700, fitxers 0600. 158.357 bytes en aquell instant. La cua activa queda intacta, sense prometre còpia coherent en un instant; no és backup extern del host.
 - Empremtes d’AUTH, hook de renovació i unitat SMTP iguals abans/després de `--check`. Haraka conserva PID 24609 i instant d’arrencada del 26/12 a les 00:02:32 CET. Cap reinici, canvi de servei públic, correu extern, `--apply` o merge. El futur `--apply` farà un snapshot fresc abans de qualsevol canvi.
 
-## Pendent abans de donar per desplegat
+## Desplegament controlat de 04592a4 (26/12)
 
-- Aplicar la migració i el compte intern a dades cloud després de backup i aprovació.
-- Integració API → Haraka real, STARTTLS i AUTH amb el certificat existent.
-- Arrencada efectiva i confinament systemd, lectura de DB/journals, persistència després d’un reinici.
-- HTTPS públic de `laremesa.es`, cadena/noms i política nginx en execució.
-- `certbot reconfigure` i `renew --dry-run` per certificat SMTP i web; comprovar hooks i timer sense reiniciar Haraka en dry-run.
-- Prova des d’Internet que 3000/1025/8025 estan tancats, incloent IPv6 si hi ha AAAA.
-- Un enviament autoritzat des del panell a bústia controlada; anotar acceptació SMTP separadament de recepció.
+Autorització explícita de l’usuari per a **una execució** de `sudo bash /root/correu_smtp-api-portal/deploy.sh --apply`. Precondicions immediates: worktree net a `04592a4329cf3e1f4907a73a55d2ef0d07bfdd9e`, Haraka actiu, SSH independent i configuració SSH vàlida, cap marcador incomplet. No s’ha repetit `--apply`, restaurat dades, fusionat master ni enviat correu extern.
+
+Snapshot nou `/var/backups/proj2-api/20261226T183845Z-50382`: creació i verificació completades **abans** dels canvis de serveis; checksums, arxiu i integritat de clients/Mailpit revalidats després. Codi instal·lat a `/opt/proj2-api/releases/20261226T183845Z-50382`, enllaçat per `current`. Log operatiu privat `/var/log/proj2-deploy/apply-20261226T183845Z.log`; no publicar-lo sense redacció.
+
+| Comprovació real | Resultat |
+|---|---|
+| Fases del desplegador | Últim checkpoint `complete/success`, 26/12/2026 18:46:04 UTC; missatge final de desplegament present al log privat |
+| Marcador i comprovació posterior | `/var/lib/proj2-deploy/incomplete` absent; `deploy.sh --check` posterior retorna 0 |
+| Haraka / Mailpit / API / nginx / certbot.timer | Actius i habilitats; cap reinici automàtic per fallada (`NRestarts=0`) |
+| SMTP existent | Haraka reiniciat per activar AUTH/permisos, PID 51190 des de 19:38:57 CET; Mailpit conserva PID 24627 i arrencada de 00:02:32 CET |
+| Clients | Client anterior i hash SMTP exactament iguals al snapshot, actiu; `integrity_check=ok`. No s’han emès API keys de client ni assignat remitent |
+| Missatges i configuració | Dump lògic de Mailpit igual al snapshot. Sis fitxers TLS/DKIM comparats byte a byte amb l’arxiu anterior, idèntics. Cua original mantinguda, sense esborrar-la ni restaurar-la |
+| HTTPS des de Windows | `/` i `/api/salut` 200, salut `estat=ok`; formulari present. HTTP redirigeix 301 a HTTPS |
+| Negatives públiques | POST sense clau vàlida → 401; `/.env` i `/clients.db` → 404; sense enviar cap missatge |
+| Certificat web | Let's Encrypt, SAN `laremesa.es`, vigent fins 26/03/2027 17:40:35 UTC; nom/cadena verificats des de Windows i Linux |
+| Certificat SMTP | SAN `correu.laremesa.es`, vigent fins 25/03/2027 21:35:40 UTC; certificat i clau anteriors preservats |
+| Renovació | Dues línies amb `authenticator=webroot`, `/var/www/proj2-acme`; dos resums `all simulated renewals succeeded`. Dry-runs sense directory hooks ni deploy hooks |
+| Escoltes i ports públics IPv4 | 22/80/443/587 accessibles. 3000/1025/8025 no accessibles des de Windows; aquests tres listeners només a 127.0.0.1. nginx també escolta a IPv6 80/443 |
+| Secrets i cua | Compte API sense lectura directa de `.env` root 0600 ni de la cua. SQLite no és una ruta pública |
+| Tallafoc | UFW continua inactiu, zero regles nft, igual que abans; cap canvi de política |
+| SMTP intern real | Nodemailer `verify()` amb compte intern: connexió, STARTTLS amb verificació de CA/nom i AUTH correctes; no s’ha executat MAIL FROM, RCPT TO ni DATA |
+| SMTP públic real | Connexió des de Windows, EHLO, STARTTLS TLS 1.3, certificat/nom verificats pel magatzem Windows, AUTH anunciat, QUIT. No s’hi ha enviat contrasenya de client ni missatge |
+| Registres | Cap error detectat de permisos/SQLite, fatal/uncaught o error crític nginx. Avisos esperats de `node:sqlite` experimental a Node 22 i un avortament TLS associat al client Python descrit més avall |
+
+Incidències observades i límits:
+
+- Certbot ha introduït esperes aleatòries d’aproximadament 140 i 251 segons en els dry-runs; s’ha esperat sense interrompre ni repetir operacions.
+- Python/MSYS a Windows ha rebut `CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate` a STARTTLS. Windows natiu (`SslStream`, sense callback d’excepció) i Nodemailer al cloud han verificat el certificat amb confiança i nom correctes. No s’ha desactivat verificació TLS ni modificat el certificat SMTP per aquesta incidència de compatibilitat del client.
+- El canal SSH de captura ha quedat obert després de finalitzar el procés remot. S’han confirmat el checkpoint final, l’absència del procés desplegador/marcador i el missatge final del log per una connexió independent abans de tancar els clients temporals. El codi de sortida del client SSH tancat no s’utilitza com a prova del resultat de `--apply`.
+- La contrasenya SMTP antiga no s’ha proporcionat: se’n verifica preservació del hash/activació, i AUTH complet amb el compte intern. No s’atribueix una prova positiva d’AUTH públic amb aquella contrasenya ni lliurament de missatges.
+
+## Pendents després del desplegament
+
+- Autoritzar un remitent del client i emetre-li una API key per canal privat; després, només amb permís, un enviament des del panell a bústia controlada.
+- Prova opcional amb la contrasenya SMTP del client antic, introduïda privadament i sense enviar missatges.
+- No s’ha forçat un reinici del host: arrencada efectiva després de reboot i persistència de missatges pendents continuen sense assajar.
+- No s’ha provat connectivitat IPv6 des d’una xarxa externa; no hi ha AAAA de `laremesa.es` en les consultes efectuades. Mailpit/API no tenen listener IPv6 públic.
 - Restauració real, retenció, còpia externa i revisió de dependències històriques de Haraka (fora d’aquest increment).
 
 ## Procedència documental

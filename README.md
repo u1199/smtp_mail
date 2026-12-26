@@ -1,6 +1,6 @@
 # La Remesa · SMTP transaccional i API
 
-Increment PROJ2 de CMXSI amb Haraka existent, API Express/SQLite i panell HTML/CSS/JS. **API i panell provats localment; publicació cloud pendent d’aprovació.** Les evidències Gmail i Mail-tester 10/10 pertanyen al transport existent comunicat pel company, no a aquest increment.
+Increment PROJ2 de CMXSI amb Haraka existent, API Express/SQLite i panell HTML/CSS/JS. **Revisió `04592a4` desplegada amb autorització al cloud el 26/12/2026: [panell HTTPS](https://laremesa.es/).** Salut pública, SMTP intern AUTH/STARTTLS i renovacions dry-run verificats sense enviar correu extern. Les evidències Gmail i Mail-tester 10/10 pertanyen al transport existent comunicat pel company, no a aquest increment.
 
 ```text
 Portal / aplicació → HTTPS nginx → Express 127.0.0.1:3000

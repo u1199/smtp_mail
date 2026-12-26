@@ -1,6 +1,6 @@
 # API i panell La Remesa
 
-Base prevista: `https://laremesa.es`. Publicació cloud pendent d’aprovació; les proves actuals són locals. El portal serveix el mateix Express darrere de nginx.
+Base desplegada: `https://laremesa.es`, revisió `04592a4` el 26/12/2026. El portal serveix el mateix Express darrere de nginx. Salut/HTTPS i negatives públiques verificades sense enviar missatges; cal autoritzar remitent i emetre una clau de client en privat abans d’una demostració d’enviament.
 
 ## Enviar
 
