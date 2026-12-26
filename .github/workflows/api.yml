@@ -1,0 +1,45 @@
+name: API and deployment checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22.24.0', '26']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npm test
+        working-directory: app
+      - run: npm audit --omit=dev
+        working-directory: app
+      - name: Validate deployment syntax and plan
+        run: |
+          bash -n deploy.sh
+          bash -n deploy/certificate.sh
+          sh -n deploy/renew-haraka.sh
+          bash deploy.sh --plan
+      - name: Validate nginx and systemd without deployment
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx
+          temp_dir=$(mktemp -d)
+          trap 'rm -rf "$temp_dir"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=laremesa.es -addext subjectAltName=DNS:laremesa.es -keyout "$temp_dir/privkey.pem" -out "$temp_dir/fullchain.pem" 2>/dev/null
+          echo 'events {}' > "$temp_dir/nginx.conf"
+          echo 'http {' >> "$temp_dir/nginx.conf"
+          cat deploy/nginx-http.conf >> "$temp_dir/nginx.conf"
+          sed "s|CERT_PATH|$temp_dir|g" deploy/nginx-https.conf >> "$temp_dir/nginx.conf"
+          echo '}' >> "$temp_dir/nginx.conf"
+          sudo nginx -t -c "$temp_dir/nginx.conf"
+          sudo systemd-analyze verify deploy/proj2-api.service deploy/proj2-haraka.service

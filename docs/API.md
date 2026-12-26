@@ -1,0 +1,52 @@
+# API i panell La Remesa
+
+Base prevista: `https://laremesa.es`. Publicació cloud pendent d’aprovació; les proves actuals són locals. El portal serveix el mateix Express darrere de nginx.
+
+## Enviar
+
+`POST /api/enviar`, `Content-Type: application/json`, `Authorization: Bearer <api_key>`.
+
+```json
+{
+  "destinatari": "persona@example.test",
+  "assumpte": "Comanda confirmada",
+  "text": "Hem rebut la teva comanda."
+}
+```
+
+Un destinatari ASCII simple sense nom visible ni llistes. Assumpte obligatori, màxim 200 caràcters, sense salts de línia. Text obligatori, màxim 100.000 bytes UTF-8. Petició JSON màxima 128 KiB. Camps desconeguts, HTML, adjunts, capçaleres arbitràries i contingut `raw` es rebutgen en aquest increment. És un subconjunt del producte aprovat: els requisits Q3–Q10 no queden cancel·lats ni completats.
+
+`remitent` és opcional i només pot coincidir exactament amb la bústia autoritzada de SQLite. L’API fixa tant `From` com l’envelope; el remitent no s’infereix de dades HTTP. L’operador assigna la bústia després de comprovar-ne l’autorització.
+
+| HTTP | Significat |
+|---|---|
+| 200 | SMTP ha acceptat el missatge després de DATA; no confirma lliurament final |
+| 400 | Camps incorrectes, incomplets o JSON invàlid |
+| 401 | Clau absent, incorrecta o revocada |
+| 403 | Client suspès, sense remitent configurat o remitent no autoritzat |
+| 413 | Petició massa gran |
+| 429 | Límit de peticions o reserves diàries; consultar `Retry-After` |
+| 503 | Error de servei o acceptació SMTP no confirmada; no repetir automàticament |
+
+Resposta 200: `estat: "acceptat"` i un `missatge` que diferencia acceptació i lliurament. Errors: un camp `error` genèric. No es retornen host intern, resposta SMTP crua, identificadors de client ni secrets.
+
+Límit inicial: 30 peticions/minut per IP i per client, en memòria d’un procés; es reinicia amb l’API. Les peticions invàlides també consumeixen el límit d’IP. Límit persistent inicial: 100 reserves/dia UTC per client; configurable per ISP, compartit entre la clau anterior i la regenerada. La quota es reserva abans de SMTP i es manté davant error o incertesa. No hi ha idempotència: repetir una petició vàlida pot duplicar el correu.
+
+En Node, carregar la clau des d’una configuració privada i usar `fetch`, sense imprimir-la ni passar-la per arguments:
+
+```js
+const response = await fetch('https://laremesa.es/api/enviar', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${process.env.PROJ2_API_KEY}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ destinatari: 'persona@example.test', assumpte: 'Confirmació', text: 'Notificació de prova.' })
+});
+console.log(response.status); // No imprimir headers ni la clau.
+```
+
+`GET /api/salut` no requereix clau; respon `{"estat":"ok"}` quan l’esquema SQLite és accessible. No és un comprovador de lliurament SMTP.
+
+## Panell
+
+Obrir `/`, introduir clau, destinatari controlat, assumpte i text i prémer **Enviar missatge**. La clau és un input de contrasenya, es buida en iniciar cada petició i en abandonar la pàgina. No s’escriu a localStorage, sessionStorage, cookies ni URLs; no s’envia a recursos de tercers. Es conserva temporalment en memòria per construir la petició. El portal mostra els errors i l’acceptació per SMTP amb text, sense inserir HTML del servidor. No envia reintents automàtics. Cal reintroduir la clau per a un altre enviament.
+
+És un formulari de demostració: no ofereix sessió humana, alta autònoma, gestió de dominis, consum ni historial. Les claus de servei no substitueixen la futura autenticació d’administradors de clients.
