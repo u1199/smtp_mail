@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         node: ['22.24.0', '26']
@@ -42,4 +42,42 @@ jobs:
           sed "s|CERT_PATH|$temp_dir|g" deploy/nginx-https.conf >> "$temp_dir/nginx.conf"
           echo '}' >> "$temp_dir/nginx.conf"
           sudo nginx -t -c "$temp_dir/nginx.conf"
+          test -x /usr/bin/node || sudo ln -s "$(command -v node)" /usr/bin/node
           sudo systemd-analyze verify deploy/proj2-api.service deploy/proj2-haraka.service
+      - name: Smoke test API service and SQLite permissions on disposable runner
+        run: |
+          sudo groupadd --system proj2-data
+          sudo useradd --system --no-create-home --shell /usr/sbin/nologin --gid proj2-data proj2-api
+          sudo mkdir -p /opt/proj2-api/current /var/lib/proj2-haraka
+          sudo cp -r app /opt/proj2-api/current/app
+          sudo chmod -R a+rX /opt/proj2-api
+          sudo node /opt/proj2-api/current/app/db.js
+          sudo node /opt/proj2-api/current/app/provision-internal.js
+          sudo chown root:proj2-data /var/lib/proj2-haraka
+          sudo chmod 2770 /var/lib/proj2-haraka
+          sudo chown root:proj2-data /var/lib/proj2-haraka/clients.db
+          sudo chmod 0660 /var/lib/proj2-haraka/clients.db
+          sudo install -m 0644 deploy/proj2-api.service /etc/systemd/system/
+          # A harmless dependency stub. No Haraka installation, no SMTP delivery.
+          printf '[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\n' | sudo tee /etc/systemd/system/proj2-haraka.service >/dev/null
+          sudo systemctl daemon-reload
+          sudo systemctl start proj2-api
+          trap 'sudo systemctl stop proj2-api proj2-haraka' EXIT
+          for i in {1..15}; do curl -fsS http://127.0.0.1:3000/api/salut >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/api/salut >/dev/null
+          sudo runuser -u proj2-api -- test ! -r /etc/proj2-api/.env
+          sudo node - <<'JS'
+          const assert = require('node:assert/strict');
+          const { openDb, newKey, keyHash } = require('/opt/proj2-api/current/app/db');
+          const db = openDb(), key = newKey();
+          db.prepare('INSERT INTO clients(usuari,authorized_from,api_key_hash) VALUES(?,?,?)').run('ci', 'sender@example.test', keyHash(key));
+          fetch('http://127.0.0.1:3000/api/enviar', {
+            method: 'POST', headers: { Authorization: 'Bearer '+key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ destinatari:'recipient@example.test', assumpte:'CI local', text:'Local only' })
+          }).then(async r => {
+            // No SMTP listener exists: reaching 503 after reservation proves DB write.
+            assert.equal(r.status, 503);
+            assert.equal(db.prepare('SELECT count FROM api_usage').get().count, 1);
+            db.close(); console.log('Sandbox: localhost API, private env and SQLite writes verified.');
+          }).catch(() => { db.close(); console.error('Sandbox smoke test failed.'); process.exitCode=1; });
+          JS
