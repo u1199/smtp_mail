@@ -26,6 +26,8 @@ bash deploy.sh --plan
 
 Node >=22.16, OpenSSL i Bash per a les proves; Linux CI instal·la també les dependències del navegador. Resultat local: 11/11 proves amb Node 22.24.0 i 26.13.1. El desplegador requereix el substrat SMTP cloud existent; no és un bootstrap complet des de zero. `--apply` modifica producció i exigeix la finestra aprovada de l’operador.
 
+[PR #4](https://github.com/u1199/smtp_mail/pull/4) en esborrany. [CI Ubuntu 24.04 superada](https://github.com/u1199/smtp_mail/actions/runs/51982027406) amb Node 22/26: proves, nginx, unitats i arrencada API amb permisos de SQLite i secrets comprovats. Cap desplegament automàtic al cloud.
+
 Guies: [instal·lació i recuperació](docs/INSTALLACIO.md), [API i panell](docs/API.md), [estat i pendents](docs/FULL_DE_RUTA.md), [proves](docs/PROVES.md), [evolució del stack](docs/decisions/09-evolucio-cloud-api.md), [acords històrics](docs/decisions/README.md), [glossari](GLOSSARY.md).
 
 Haraka/Express/SQLite/nginx és l’evolució tècnica sol·licitada del prototip; no consta ratificació estratègica del canvi respecte Q12. Aquest increment cobreix text pla amb un destinatari i un remitent per client. HTML/adjunts aprovats, política comuna SMTP/API, autogestió, historial, rebots, alertes i restauració assajada continuen pendents. No es declara complet el producte aprovat ni es confon acceptació SMTP amb lliurament a la bústia.

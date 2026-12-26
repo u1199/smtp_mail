@@ -18,8 +18,8 @@ Comprovacions puntuals de lectura via `ssh proj2-cloud`: checkout `/root/correu_
 | `POST /api/enviar`, Bearer, remitents, validació, límits | Proves positives/negatives superades |
 | Nodemailer STARTTLS, verificació de CA i nom, SMTP AUTH | Integració local amb receptor sintètic; negatives TLS/AUTH superades |
 | Formulari HTML/CSS/JS de mateixa API | Provat en Chromium amb fetch real, èxit/error i vista mòbil |
-| systemd, nginx HTTPS, Certbot webroot, desplegament incremental | Fitxers preparats; Bash validat localment; comprovació Linux/CI i execució cloud indicades a l’estat de proves |
-| Publicació GitHub | Branca i PR de revisió; no merge a master |
+| systemd, nginx HTTPS, Certbot webroot, desplegament incremental | Bash, nginx i unitats validats; API arrencada i permisos SQLite/.env comprovats a CI Ubuntu 24.04. Renovació ACME i execució cloud pendents |
+| Publicació GitHub | Branca publicada i [PR #4 en esborrany](https://github.com/u1199/smtp_mail/pull/4); CI verda en Node 22/26; no merge a master |
 
 ## Següent finestra autoritzada
 

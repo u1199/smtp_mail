@@ -25,7 +25,11 @@
 
 La prova de panell usa transport injectable en memòria; la prova SMTP recorre HTTP → API → Nodemailer → `smtp-server` amb TLS i AUTH. Això no equival a un enviament complet portal → Haraka cloud → Gmail. La prova del plugin comprova el seu verificador, no tota la integració d’`auth_base` d’Haraka. No s’han reproduït les proves històriques de lliurabilitat.
 
-`bash -n deploy.sh`, helper de certificat i hook de renovació: sintaxi validada. `bash deploy.sh --plan`: sortida revisada sense efectes. No hi ha WSL ni Docker operatius en aquest Windows; no s’ha simulat una instal·lació completa de paquets/systemd. CI afegeix Linux, validació nginx amb certificat efímer i verificació de la unitat; el seu estat s’ha de consultar a GitHub.
+`bash -n deploy.sh`, helper de certificat i hook de renovació: sintaxi validada. `bash deploy.sh --plan`: sortida revisada sense efectes. No hi ha WSL ni Docker operatius en aquest Windows; no s’ha simulat localment una instal·lació completa de paquets/systemd.
+
+**CI Linux verificada:** [execució 51982027406](https://github.com/u1199/smtp_mail/actions/runs/51982027406), commit `8989263`, Ubuntu 24.04, Node 22.24.0 i 26: dues matrius superades. Inclou 11/11 proves en cada versió, audit, sintaxi/pla, `nginx -t` amb certificat efímer i `systemd-analyze verify`. Smoke test addicional: unitat real `proj2-api` amb usuari dedicat, `.env` root 0600 carregat per systemd i il·legible directament pel compte de servei, salut HTTP i escriptura de reserva SQLite amb permisos de grup. El receptor SMTP és absent en aquest smoke test i retorna 503 esperat després de reservar; dependència Haraka substituïda per una unitat inert. Cap connexió de correu externa.
+
+La primera CI havia passat proves i nginx però fallava perquè setup-node no proporciona `/usr/bin/node`. L’entorn efímer del runner crea l’enllaç necessari; el camí real `/usr/bin/node` ja existeix al cloud. No s’ha modificat el camí del servei per adaptar-lo al runner. La prova no executa `deploy.sh --apply` complet ni acredita renovació ACME o funcionament amb Haraka real.
 
 ## Pendent abans de donar per desplegat
 
