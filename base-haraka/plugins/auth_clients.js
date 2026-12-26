@@ -16,10 +16,20 @@ exports.hook_capabilities = function (next, connection) {
 }
 
 exports.check_plain_passwd = function (connection, usuari, contrasenya, cb) {
-    const db = new DatabaseSync('/var/lib/proj2-haraka/clients.db')
-    const fila = db.prepare('SELECT hash FROM clients WHERE usuari = ?').get(usuari)
-    db.close()
-    if (!fila) return cb(false)
-    const [sal, hash] = fila.hash.split(':')
-    cb(crypto.scryptSync(contrasenya, sal, 64).toString('hex') === hash)
+    if (!connection.tls.enabled || typeof contrasenya !== 'string' || contrasenya.length > 1024) return cb(false)
+    let db
+    let valid = false
+    try {
+        db = new DatabaseSync(process.env.DB_PATH || '/var/lib/proj2-haraka/clients.db', { readOnly: true })
+        db.exec('PRAGMA busy_timeout=5000')
+        const internal = db.prepare('SELECT hash,active FROM smtp_internal WHERE usuari=?').get(usuari)
+        const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(connection.remote.ip)
+        const fila = internal ? (local && internal.active ? internal : null) : db.prepare('SELECT hash FROM clients WHERE usuari=? AND active=1').get(usuari)
+        if (fila && /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(fila.hash || '')) {
+            const [sal, hash] = fila.hash.split(':')
+            valid = crypto.timingSafeEqual(crypto.scryptSync(contrasenya, sal, 64), Buffer.from(hash, 'hex'))
+        }
+    } catch { valid = false }
+    finally { db?.close() }
+    cb(valid)
 }
