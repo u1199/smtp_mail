@@ -1,0 +1,34 @@
+[Unit]
+Description=PROJ2 API i portal transaccional
+After=network.target proj2-haraka.service
+Wants=proj2-haraka.service
+
+[Service]
+Type=simple
+User=proj2-api
+Group=proj2-data
+WorkingDirectory=/opt/proj2-api/current/app
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/proj2-api/.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+UMask=0007
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/proj2-haraka
+InaccessiblePaths=-/var/lib/proj2-haraka/queue -/var/lib/proj2-haraka/backups
+LockPersonality=yes
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
