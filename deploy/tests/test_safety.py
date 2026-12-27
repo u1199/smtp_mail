@@ -46,6 +46,17 @@ if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
         self.assertTrue(operations)
         self.assertTrue(all(hook < i for i in operations), 'Old Haraka hook could run before replacement')
 
+    def test_coordinated_barrier_precedes_schema_plugins_runtime_and_reopen(self):
+        script = (BASE / 'deploy.sh').read_text(encoding='utf-8')
+        barrier = script.index('\nadmission_begin\n')
+        for change in ('checkpoint release-and-permissions', 'checkpoint schema-and-internal-credential',
+                       'checkpoint smtp-activation'):
+            self.assertLess(barrier, script.index(change))
+        self.assertLess(script.index('checkpoint coordinated-policy-check'), script.index('\nadmission_open\n'))
+        self.assertIn('UMask=0007', script)
+        self.assertNotIn('systemctl restart proj2-haraka', script)
+        self.assertNotIn('systemctl restart proj2-api', script)
+
     def test_private_snapshot_online_sqlite_and_corruption_detection(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / 'root'

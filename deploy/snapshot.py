@@ -21,6 +21,9 @@ CONFIG_PATHS = (
     'opt/proj2-lab/haraka/config',
     'opt/proj2-lab/haraka/plugins/auth_clients.js',
     'opt/proj2-lab/haraka/plugins/client_policy.js',
+    'opt/proj2-lab/haraka/package.json',
+    'opt/proj2-lab/haraka/package-lock.json',
+    'var/lib/proj2-deploy/admission-blocked',
 )
 DATABASES = {
     'clients.db': 'var/lib/proj2-haraka/clients.db',
@@ -154,12 +157,12 @@ def recovery_plan(output):
     print('Verified private snapshot. Last checkpoint:', history[-1]['phase'] if history else 'backup')
     print('Previous API release:', manifest['previous_release'] or 'none (first install)')
     print('1. Keep a second SSH session open; inspect service state before any restore.')
-    print('2. If API activation failed: stop the new API; restore only its previous unit/link if present.')
-    print('3. Restore AUTH/drop-in only if needed; that requires an approved SMTP restart.')
+    print('2. Keep admission-blocked and both API/Haraka stopped. Do not start old/new mixed versions.')
+    print('3. Prefer roll-forward: repair matching API/plugins/runtime, retain schema 2 and all live usage. Previous runtime path is in previous-smtp-runtime.')
     print('4. Restore only affected nginx files, validate nginx -t, then reload if appropriate.')
     print('5. Reconcile renewal/webroot/hooks; keep the scoped hook and certificates already issued.')
     print('6. Additive SQLite migration can remain. Do not overwrite live DB, credentials, queue or Mailpit.')
-    print('7. Confirm recovery and preserve this snapshot before manually clearing the incomplete marker.')
+    print('7. Validate plugin equality, runtime and both service UID checks before reopening together; clear incomplete only after health checks. Never restore the old permissive plugin as a shortcut.')
 
 
 if __name__ == '__main__':

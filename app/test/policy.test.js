@@ -173,6 +173,16 @@ test('real Haraka: grants are recipient-bound, expire and cannot be replayed aft
   assert.equal(await replay.auth(policy.GRANT_USER, expired), 535);
   assert.equal(f.db.prepare("SELECT count FROM api_usage WHERE usuari='a'").get().count, 2);
 });
+test('real Haraka: two authenticated sessions race for one grant, consuming only once', async t => {
+  const f = await fixture(t), identity = { channel:'api', user:'a', credential:keyHash(f.keys.a) };
+  const token = policy.issue(f.db,identity,'a@example.test',recipient);
+  const sessions = await Promise.all([f.session(policy.GRANT_USER,token),f.session(policy.GRANT_USER,token)]);
+  for (const s of sessions) assert.equal(await s.cmd('MAIL FROM:<a@example.test>'),250);
+  const results = await Promise.all(sessions.map(s=>s.cmd('RCPT TO:<'+recipient+'>')));
+  assert.deepEqual(results.sort(),[250,550]);
+  assert.equal(f.db.prepare("SELECT count FROM api_usage WHERE usuari='a'").get().count,1);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM smtp_admissions WHERE used_by IS NOT NULL').get().n,1);
+});
 test('real Haraka: concurrent API/SMTP admissions never exceed shared limit; DB errors fail closed', async t => {
   const f = await fixture(t); f.db.exec("UPDATE clients SET daily_limit=3 WHERE usuari='a'");
   const sessions = await Promise.all(Array.from({ length:5 }, () => f.session('a')));
