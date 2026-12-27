@@ -2,6 +2,8 @@
 // Called with admission stopped. Never changes business data or reveals it.
 const { accessSync, constants, existsSync } = require('node:fs');
 const path = require('node:path');
+// runuser inherits the deployer's 0077; mirror the service units for new journals.
+process.umask(0o007);
 const [release, filename] = process.argv.slice(2);
 let db;
 try {

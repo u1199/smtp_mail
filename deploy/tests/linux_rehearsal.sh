@@ -1,6 +1,7 @@
 #!/bin/bash
 # Only disposable GitHub-hosted Linux runners. Never run this on the cloud.
 set -Eeuo pipefail
+umask 0077
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID -eq 0 ]] || { echo 'Disposable GitHub-hosted runner required.' >&2; exit 1; }
 cd "$(dirname "$0")/../.."
 source deploy/activation.sh
@@ -49,6 +50,7 @@ CREATE TABLE related(user TEXT REFERENCES clients(usuari)); INSERT INTO related 
 JS
 chown proj2-haraka:proj2-data "$DB_PATH"; chmod 0660 "$DB_PATH"
 printf '1\n' > "$sandbox/version"
+chmod 0644 "$sandbox/version"
 cat > "$sandbox/service.js" <<'JS'
 const {readFileSync}=require('node:fs');
 const {DatabaseSync}=require('node:sqlite');
@@ -58,6 +60,7 @@ if(version==='2' && db.prepare('SELECT max(version) v FROM api_schema').get().v!
 const timer=setInterval(()=>{},1000);
 process.on('SIGTERM',()=>{ clearInterval(timer);db.close();process.exit(0); });
 JS
+chmod 0644 "$sandbox/service.js"
 for unit in "$api_unit" "$smtp_unit"; do
   user=proj2-api; service_group=proj2-data
   if [[ "$unit" == "$smtp_unit" ]]; then user=proj2-haraka; service_group=proj2-haraka; fi
@@ -127,6 +130,7 @@ db.exec('PRAGMA journal_mode=WAL; UPDATE api_usage SET count=count+1');
 console.log('WAL ready');
 process.on('SIGTERM',()=>{db.close();process.exit(0);}); setInterval(()=>{},1000);
 JS
+chmod 0644 "$sandbox/wal.js"
 for creator in proj2-haraka proj2-api; do
   other=proj2-api; [[ "$creator" != proj2-api ]] || other=proj2-haraka
   runuser -u "$creator" -- "$node_bin" "$sandbox/wal.js" > "$sandbox/wal-ready" &
