@@ -7,6 +7,7 @@ let db;
 try {
   if (!['create', 'rotate', 'revoke', 'suspend', 'activate', 'sender', 'password'].includes(action) || !/^[a-zA-Z0-9_.@-]{1,128}$/.test(user || '')) throw new Error();
   db = openDb();
+  if (user === require('./client_policy').GRANT_USER) throw new Error();
   if (db.prepare('SELECT usuari FROM smtp_internal WHERE usuari=?').get(user)) throw new Error();
   if (action === 'create') {
     if (!mailbox(from)) throw new Error();

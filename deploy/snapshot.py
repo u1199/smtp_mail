@@ -20,6 +20,7 @@ CONFIG_PATHS = (
     'etc/systemd/system/proj2-mailpit.service',
     'opt/proj2-lab/haraka/config',
     'opt/proj2-lab/haraka/plugins/auth_clients.js',
+    'opt/proj2-lab/haraka/plugins/client_policy.js',
 )
 DATABASES = {
     'clients.db': 'var/lib/proj2-haraka/clients.db',

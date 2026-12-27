@@ -1,7 +1,8 @@
 'use strict';
 const express = require('express');
 const path = require('node:path');
-const { openDb, keyHash, reserve } = require('./db');
+const { openDb, keyHash } = require('./db');
+const policy = require('../base-haraka/plugins/client_policy');
 const { validMessage, mailbox } = require('./validation');
 const { createTransport } = require('./smtp');
 function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
@@ -14,7 +15,7 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
     next();
   });
   app.get('/api/salut', (req, res) => {
-    try { db.prepare('SELECT version FROM api_schema').get(); res.json({ estat: 'ok' }); }
+    try { if (db.prepare('SELECT max(version) version FROM api_schema').get().version < 2) throw new Error(); db.prepare('SELECT token_hash FROM smtp_admissions LIMIT 1').get(); res.json({ estat: 'ok' }); }
     catch { res.status(503).json({ error: 'Servei no disponible.' }); }
   });
   const buckets = new Map();
@@ -32,7 +33,7 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
   app.post('/api/enviar', (req, res, next) => {
     if (limited('ip:' + req.ip)) return res.set('Retry-After', '60').status(429).json({ error: 'Massa peticions. Torna-ho a provar més tard.' });
     const match = /^Bearer (proj2_[A-Za-z0-9_-]{43})$/.exec(req.get('authorization') || '');
-    const client = match && db.prepare('SELECT usuari,active,authorized_from FROM clients WHERE api_key_hash=?').get(keyHash(match[1]));
+    const client = match && db.prepare('SELECT usuari,active,authorized_from,api_key_hash FROM clients WHERE api_key_hash=?').get(keyHash(match[1]));
     if (!client) return res.status(401).json({ error: 'API key invàlida.' });
     if (!client.active || !mailbox(client.authorized_from)) return res.status(403).json({ error: 'Client no autoritzat.' });
     if (limited('client:' + client.usuari)) return res.set('Retry-After', '60').status(429).json({ error: 'Massa peticions. Torna-ho a provar més tard.' });
@@ -42,12 +43,19 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
     if (!validMessage(req.body)) return res.status(400).json({ error: 'Revisa destinatari, assumpte i text.' });
     if (req.body.remitent !== undefined && req.body.remitent !== client.authorized_from) return res.status(403).json({ error: 'Remitent no autoritzat.' });
     const date = new Date(now());
-    if (!reserve(db, client.usuari, date.toISOString().slice(0, 10))) {
+    let token;
+    try {
+      token = policy.issue(db, { channel: 'api', user: client.usuari, credential: client.api_key_hash },
+        client.authorized_from, req.body.destinatari, date.getTime());
+    } catch (error) {
+      if (!(error instanceof policy.PolicyError)) return res.status(503).json({ error: 'Servei no disponible.' });
+      if (error.status !== 429) return res.status(403).json({ error: 'Client no autoritzat.' });
       const retry = Math.ceil((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - date.getTime()) / 1000);
       return res.set('Retry-After', String(retry)).status(429).json({ error: 'Límit diari assolit.' });
     }
     try {
       const result = await transport.sendMail({ from: client.authorized_from, to: req.body.destinatari,
+        auth: { user: policy.GRANT_USER, pass: token },
         envelope: { from: client.authorized_from, to: [req.body.destinatari] }, subject: req.body.assumpte, text: req.body.text });
       if (!result.accepted?.length) throw new Error('Not accepted');
       res.json({ estat: 'acceptat', missatge: 'Missatge acceptat pel servidor SMTP. El lliurament encara no està confirmat.' });
@@ -61,7 +69,7 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
 if (require.main === module) {
   let db;
   try {
-    db = openDb(); if (!db.prepare('SELECT version FROM api_schema').get()) throw new Error();
+    db = openDb(); if (db.prepare('SELECT max(version) version FROM api_schema').get().version < 2) throw new Error();
     const transport = createTransport(); const app = createApp({ db, transport });
     const server = app.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => console.log('PROJ2 API preparada a localhost.'));
     server.on('error', () => { console.error('No s’ha pogut iniciar l’API.'); process.exit(1); });

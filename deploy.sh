@@ -102,6 +102,7 @@ mkdir -p "$release/app" "$release/base-haraka/plugins"
 install -m 0644 app/*.js app/package.json app/package-lock.json "$release/app/"
 cp -r app/public "$release/app/"
 install -m 0644 base-haraka/plugins/alta_client.js "$release/base-haraka/plugins/"
+install -m 0644 base-haraka/plugins/client_policy.js "$release/base-haraka/plugins/"
 chmod 0755 /opt/proj2-api /opt/proj2-api/releases "$release" "$release/app" "$release/base-haraka" "$release/base-haraka/plugins"
 find "$release/app/public" -type d -exec chmod 0755 {} +
 find "$release/app/public" -type f -exec chmod 0644 {} +
@@ -120,6 +121,10 @@ chmod 0700 /etc/proj2-api
 node "$release/app/provision-internal.js"
 checkpoint smtp-activation
 changed=0
+if ! cmp -s base-haraka/plugins/client_policy.js "$haraka/plugins/client_policy.js"; then
+  install -o root -g proj2-haraka -m 0640 base-haraka/plugins/client_policy.js "$haraka/plugins/client_policy.js"
+  changed=1
+fi
 if ! cmp -s base-haraka/plugins/auth_clients.js "$haraka/plugins/auth_clients.js"; then
   install -o root -g proj2-haraka -m 0640 base-haraka/plugins/auth_clients.js "$haraka/plugins/auth_clients.js"
   changed=1

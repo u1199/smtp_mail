@@ -17,6 +17,8 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci --ignore-scripts
         working-directory: app
+      - run: npm ci --ignore-scripts
+        working-directory: base-haraka
       - run: npx playwright install --with-deps chromium
         working-directory: app
       - run: npm test
@@ -51,7 +53,7 @@ jobs:
           sudo groupadd --system proj2-data
           sudo useradd --system --no-create-home --shell /usr/sbin/nologin --gid proj2-data proj2-api
           sudo mkdir -p /opt/proj2-api/current /var/lib/proj2-haraka
-          sudo cp -r app /opt/proj2-api/current/app
+          sudo cp -r app base-haraka /opt/proj2-api/current/
           sudo chmod -R a+rX /opt/proj2-api
           sudo node /opt/proj2-api/current/app/db.js
           sudo node /opt/proj2-api/current/app/provision-internal.js

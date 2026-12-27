@@ -143,6 +143,11 @@ test('SMTP integration: STARTTLS + verified certificate + AUTH; unknown CA, host
   let secured = false, authenticated = false, accepted = 0;
   const smtp = new SMTPServer({ key, cert, logger: false, onAuth(auth, session, cb) {
     secured = session.secure;
+    if (auth.username === 'proj2-admission') {
+      try { require('../../base-haraka/plugins/client_policy').grantIdentity(flow.db, auth.password); }
+      catch { return cb(new Error('Invalid admission')); }
+      authenticated = true; return cb(null, { user: auth.username });
+    }
     if (auth.username !== 'internal' || auth.password !== 'synthetic-password-for-tests') return cb(new Error('Invalid credentials'));
     authenticated = true; cb(null, { user: auth.username });
   }, onData(stream, session, cb) { stream.on('data', () => {}); stream.on('end', () => { accepted++; cb(); }); } });

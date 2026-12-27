@@ -1,12 +1,5 @@
 'use strict';
-function mailbox(value) {
-  if (typeof value !== 'string' || value.length > 254) return false;
-  const parts = value.split('@');
-  return parts.length === 2 && parts[0].length <= 64 &&
-    /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(parts[0]) &&
-    parts[1].length <= 253 && parts[1].split('.').length >= 2 &&
-    parts[1].split('.').every(p => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(p));
-}
+const { mailbox } = require('../base-haraka/plugins/client_policy');
 function validMessage(body) {
   return body && typeof body === 'object' && !Array.isArray(body) &&
     Object.keys(body).every(k => ['destinatari', 'assumpte', 'text', 'remitent'].includes(k)) &&
