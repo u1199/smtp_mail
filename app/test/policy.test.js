@@ -221,4 +221,3 @@ test('migration v1 -> v2: additive, repeatable, reversible, preserves usage and 
   db.exec('DROP TABLE smtp_admissions; DELETE FROM api_schema WHERE version=2');
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok'); db.close();
 });
-
