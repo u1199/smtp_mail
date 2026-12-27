@@ -1,5 +1,15 @@
 # Full de ruta · 27/12/2026
 
+## Desplegament autoritzat completat · 27/12/2026
+
+**FASES 1 i 1B validades per l’usuari i desplegades.** [PR #5](https://github.com/u1199/smtp_mail/pull/5) fusionada com a `9457421`, arbre idèntic a l’aprovat `e9dd324`; [CI del merge verda](https://github.com/u1199/smtp_mail/actions/runs/52145919832). Worktree nou, original conservat i branca de treball no eliminada.
+
+Una única execució de `--apply`, snapshot verificat i final `complete/success` a les 17:43:41 UTC. Esquema 2 íntegre; codi actiu coincident; Haraka 3.4.4 amb node-gyp/tar 13.2.0/8.0.2; clients, credencials, quotes, certificats, DKIM, Mailpit, cua i SSH preservats. HTTPS/STARTTLS/AUTH i negatives de política comprovats sense RCPT/DATA ni correu extern. Serveis actius; cap recuperació necessària. [Informe complet i límits](DESPLEGAMENT_POLITICA_2026-12-27.md).
+
+Pendent només de prova manual controlada de l’usuari en aquesta finestra: enviament vàlid del panell a bústia pròpia amb la clau existent. El flux positiu nou i les polítiques A/B/concurrència tenen evidència local/CI; no es declara un lliurament extern nou sense aquesta prova. La FASE 2 no ha començat; continuen pendents historial i altres funcionalitats ja registrades.
+
+Els apartats FASE 1/1B següents conserven la fotografia anterior a l’autorització/desplegament. Les seves frases «no desplegat», «sense merge» o «pendent d’aprovació» no descriuen l’estat actual d’aquest increment. Noves mutacions de producció requeriran una finestra autoritzada pròpia.
+
 ## FASE 1B — Consolidació per desplegar
 
 Mateixa branca i [PR #5](https://github.com/u1199/smtp_mail/pull/5), sense merge ni desplegament. S’ha corregit l’activació: barrera persistent de systemd, aturada API/Haraka abans de mutar versions, migració i runtime/plugins coherents, comprovacions amb ambdós UID i obertura ordenada. Fallades posteriors tornen a bloquejar/aturar ambdós serveis. Recuperació preferida avançant, conservant DB i consum nous; mai tornar al plugin permissiu com a drecera.

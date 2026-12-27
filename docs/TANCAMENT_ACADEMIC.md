@@ -1,4 +1,12 @@
-# Tancament acadèmic · 26/12/2026
+# Tancament acadèmic · actualitzat el 27/12/2026
+
+## Increment desplegat el 27/12
+
+FASES 1/1B validades per l’usuari, PR #5 fusionada i política comuna desplegada com a `9457421`, amb esquema 2, preservació de dades i serveis comprovats. A/B, quota compartida, ús únic i concurrència estan provats en local/runner; al cloud s’han verificat codi coincident, TLS/AUTH i rebuig de MAIL del compte intern, sense consumir quota ni enviar correu extern. [Informe i límits](DESPLEGAMENT_POLITICA_2026-12-27.md).
+
+Això avança els P0 de política comuna/quotes. Encara falta la prova manual positiva del panell després d’aquest desplegament, SMTP AUTH de client final i autenticació del nou missatge si s’envia. No completa seguiment persistent, administració delegada, HTML/adjunts, supervisió, restauració/reconstrucció completa ni tot el PROJ2. FASE 2 no iniciada.
+
+La matriu i actualitzacions prèvies següents es conserven com a fotografia del 26/12 i de la preparació de FASE 1/1B; els seus pendents de política «per implementar/desplegar» se substitueixen per aquest estat, sense eliminar els altres compromisos.
 
 **MVP d’enviament demostrable; PROJ2 encara incomplet.** La prova web→Gmail tanca la demostració d’enviament, amb recepció a Spam. No tanca quotes comunes, seguiment ni operació multiclient.
 
@@ -16,7 +24,7 @@ Enunciat original disponible al workspace: `PROJ2/docs/references/cmxsi_PROJ2_es
 
 El PDF p.4, tema 6, exigeix SMTP + API, enviament automatitzat, SPF/DKIM/DMARC, claus API, quotes i seguiment. La p.2 afegeix operació, administració delegada segura, aïllament i recuperació. No especifica tecnologies, volum comercial, 20 MiB, HTML o adjunts. Aquests darrers són compromisos propis aprovats, que no es poden eliminar silenciosament. Els identificadors de recerca E no són numeració oficial del professor.
 
-## Matriu de cobertura actual
+## Matriu històrica de cobertura · 26/12 (vegeu increment del 27/12)
 
 | Requisit original | Evidència disponible | Falta per donar-lo per cobert | Prioritat |
 |---|---|---|---|

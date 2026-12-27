@@ -1,5 +1,7 @@
 # Proves de l’increment API/portal · 26/12/2026
 
+> 27/12: [desplegament autoritzat de la política comuna](DESPLEGAMENT_POLITICA_2026-12-27.md), completat amb èxit sense correu extern; proves, preservació, incidències i pendents separats. Les proves següents corresponen a l’increment del 26/12.
+
 > 27/12: les proves noves de política comuna són a [PROVES_FASE1](PROVES_FASE1.md). Aquest document conserva les evidències del 26/12; no s’han repetit enviaments externs ni desplegaments.
 
 ## Prova real posterior: panell → API → Haraka → Gmail (26/12)

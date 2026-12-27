@@ -1,5 +1,10 @@
 # La Remesa · SMTP transaccional i API
 
+**27/12/2026: FASES 1 i 1B desplegades amb aprovació, revisió `9457421` (arbre aprovat `e9dd324`).** PR #5 fusionada, SQLite 2, activació coordinada, dependències corregides i preservació de dades verificada. HTTPS/STARTTLS/AUTH comprovats sense enviar correu extern. [Resultats i prova manual del panell](docs/DESPLEGAMENT_POLITICA_2026-12-27.md). FASE 2 no iniciada.
+
+El text següent conserva les evidències i la preparació dels increments anteriors; les mencions a FASE 1/1B «no desplegada» queden superades per la finestra autoritzada anterior.
+
+
 Increment PROJ2 de CMXSI amb Haraka existent, API Express/SQLite i panell HTML/CSS/JS. **Revisió `04592a4` desplegada amb autorització al cloud el 26/12/2026: [panell HTTPS](https://laremesa.es/).** Salut pública, SMTP intern AUTH/STARTTLS i renovacions dry-run verificats sense enviar correu extern. La prova real posterior del 26/12 acredita panell → API → Haraka → Gmail: missatge rebut a Spam. Clau incorrecta rebutjada i clau vàlida acceptada; 401/200 esperats segons contracte. Sense capçaleres originals no s’afirma SPF/DKIM/DMARC PASS. El Mail-tester 10/10 històric correspon a una altra prova.
 
 ```text

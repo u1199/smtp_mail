@@ -1,5 +1,11 @@
 # Proves FASE 1 / 1B · 27/12/2026
 
+## Finestra cloud autoritzada · 27/12/2026
+
+Desplegat `9457421` (mateix arbre que `e9dd324`), una única execució, esquema 2 íntegre i final success. Snapshot i comparacions de preservació superats. HTTPS públic, STARTTLS estricte, AUTH intern 235 i MAIL intern/sense AUTH 550 comprovats sense RCPT/DATA. Cap increment de quota, correu extern o restauració de dades. Certificats/credencials/DKIM idèntics; Mailpit i SSH sense reinici. [Evidència, cronologia, incidències de les sondes i límits](DESPLEGAMENT_POLITICA_2026-12-27.md).
+
+Les seccions següents són les evidències prèvies locals/runner i la lectura cloud anterior. WAL/SHM continuen absents al cloud: el seu assaig amb escriptura pertany al runner. L’enviament positiu nou al cloud queda per a la prova manual de l’usuari.
+
 ## Consolidació 1B: evidències per entorn
 
 **Local (Windows, Node 26.13.1):** 19/19 proves Node i 5/5 proves Python superades. La suite manté les 17 proves anteriors i afegeix la cursa de dues sessions autenticades pel mateix token (un RCPT 250, l’altre 550, un sol ús i comptador 1) i la regressió `tar` amb extracció per fitxer/stream sintètics. El compte intern antic continua fent AUTH, però MAIL és rebutjat. Sintaxi Bash de desplegador/barriera/assaig i `--plan` validats sense aplicar res. Audits `app` i `base-haraka`: zero vulnerabilitats informades.

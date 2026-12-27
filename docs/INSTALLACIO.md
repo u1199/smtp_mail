@@ -1,6 +1,6 @@
 # Instal·lació, configuració i desplegament
 
-> FASE 1/1B encara no desplegada. Activació coordinada, permisos SQLite/WAL/SHM i recuperació assajats en Linux aïllat; cloud comprovat només en lectura. Cal aprovació posterior per executar `--apply`, que interromprà temporalment admissió API/SMTP. [Evidències per entorn](PROVES_FASE1.md) i [decisió 11](decisions/11-consolidacio-desplegament.md).
+> FASE 1/1B desplegada amb aprovació el 27/12/2026: revisió `9457421`, esquema 2 i serveis verificats, sense correu extern. [Informe de la finestra](DESPLEGAMENT_POLITICA_2026-12-27.md). El procediment següent queda per a manteniment futur: no repetir `--apply` fora d’una nova finestra autoritzada.
 
 ## Entorn i preparació local
 
@@ -68,7 +68,7 @@ El directori de DB es gestiona des del desplegador (2770, grup `proj2-data`, fit
 
 Abans del canvi: confirmar DNS A/AAAA dels dos noms, accés públic als ports 80/443, SSH de recuperació, espai lliure i revisió del commit. No crear AAAA si no hi ha IPv6 funcional. No cal enviar missatges per desplegar.
 
-1. Obtenir la branca aprovada en un worktree separat de `/root/correu_smtp`, sense `reset --hard` ni substituir canvis del company. Fer `git fetch origin`, comprovar el commit remot i crear un worktree nou per a `feature/politica-comuna-smtp-api`; no canviar master del checkout original ni reutilitzar un directori brut.
+1. Obtenir la branca aprovada en un worktree separat de `/root/correu_smtp`, sense `reset --hard` ni substituir canvis del company. Fer `git fetch origin`, comprovar el commit remot i crear un worktree nou detached al commit net explícitament aprovat; no canviar master del checkout original ni reutilitzar un directori brut.
 2. Executar `sudo bash deploy.sh --check` i revisar `--plan`.
 3. Executar `sudo bash deploy.sh --apply`. Verifica un snapshot privat abans de mutar runtime. **Instal·la el hook acotat d’Haraka abans dels paquets i de qualsevol invocació Certbot, inclosa `certonly`**. Instal·la nginx/Certbot si falten. Després posa una barrera persistent `ConditionPathExists` als dos serveis i els atura, tancant les sessions antigues abans de canviar versions. Reutilitza els comptes de servei existents; prepara release API i runtime SMTP immutables, migra 1→2 amb backup i conserva credencials/consum. Canvia plugins, runtime i unitats amb admissió tancada. Comprova esquema, còpies de plugins, versions i accés SQLite amb els dos UID; només aleshores obre la barrera, inicia Haraka i després l’API.
 4. Publica HTTP-01 via webroot; reutilitza certificat web vàlid que cobreixi `laremesa.es` o n’emet un separat. Reconfigura amb `certbot reconfigure --webroot`, sense regenerar el certificat SMTP. El nou hook ja és actiu; comprova línia i canvis abans de reiniciar SMTP. Valida nginx abans de recarregar.
@@ -110,3 +110,11 @@ Si cal restaurar DB per corrupció, aturar tots els escriptors (API i qualsevol 
 ## Lectura de precondicions cloud · 27/12/2026
 
 [Resultats agregats](PROVES_FASE1.md): esquema 1 íntegre, serveis actius i cap client actiu sense remitent explícit. No s’ha modificat cap client. Si el preflight en detecta algun abans de la finestra, atura el desplegament; revisar-lo privadament i validar un remitent o acordar una suspensió. No inferir el remitent del nom d’usuari ni regenerar credencials. L’audit del runtime instal·lat continuarà afectat fins que s’apliqui la release nova.
+
+## Estat aplicat i prova posterior
+
+Finestra del 27/12 completada amb el worktree `/root/correu_smtp-politica-1b-9457421`; release `/opt/proj2-api/releases/20261227T173653Z-61424`, backup privat del mateix instant. El runtime antic es conserva a `node_modules.pre-20261227T173653Z-61424`. No hi ha marcadors `incomplete`/`admission-blocked`. Cap rollback o restauració necessaris. SSH continua sota activació existent per socket; no habilitar o canviar la unitat per uniformitzar-la.
+
+Els dry-run de Certbot poden introduir una pausa aleatòria llarga (uns sis minuts observats); comprovar procés/checkpoint, no interrompre ni repetir el desplegament a cegues. Una primera sonda de salut pot fallar mentre arrenca l’API: el bucle de readiness previst ho ha resolt en aquesta finestra.
+
+Per a la prova manual: [passos al panell](DESPLEGAMENT_POLITICA_2026-12-27.md#prova-manual-controlada), un únic destinatari controlat i clau existent. No fer proves de quotes, altes o rotacions sobre dades reals per obtenir evidències que ja té el runner.

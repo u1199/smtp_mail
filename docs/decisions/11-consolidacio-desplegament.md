@@ -2,6 +2,8 @@
 
 FASE 1B de la PR #5, a petició de l’usuari després de la revisió del coordinador. Manté el stack i els acords històrics; no implementa FASE 2. Canvis preparats per revisió/aprovació, encara no aplicats al cloud.
 
+> Actualització posterior: l’usuari ha validat FASES 1/1B i autoritzat fusió/desplegament. Aplicat `9457421` el 27/12 amb èxit i preservació verificada; [evidència cloud](../DESPLEGAMENT_POLITICA_2026-12-27.md). Les mencions següents a «encara no aplicat» descriuen la preparació anterior. Cap canvi dels acords històrics ni inici de FASE 2.
+
 ## Barrera i ordre d’activació
 
 El desplegador anterior migrava amb l’API/SMTP antics actius i reiniciava Haraka abans de l’API. 1B instal·la una condició persistent `ConditionPathExists=!/var/lib/proj2-deploy/admission-blocked` als dos serveis. La condició s’avalua al gestor systemd, que pot llegir el directori privat 0700; un `test ! -e` executat com a UID de servei dins d’aquest directori no seria un bloqueig fiable.

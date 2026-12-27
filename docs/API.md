@@ -1,5 +1,7 @@
 # API i panell La Remesa
 
+> Estat del 27/12: desplegat `9457421`, esquema 2 i autoritzacions SMTP efímeres actives. Contracte HTTP conservat; [proves i límits de la finestra](DESPLEGAMENT_POLITICA_2026-12-27.md). El paràgraf de base desplegada del 26/12 següent és l’evidència històrica anterior.
+
 Base desplegada: `https://laremesa.es`, revisió `04592a4` el 26/12/2026. El portal serveix el mateix Express darrere de nginx. Salut/HTTPS i negatives públiques verificades durant el desplegament. La prova posterior del 26/12 amb clau de client vàlida ha recorregut panell → API → Haraka → Gmail, amb recepció a Spam; clau incorrecta rebutjada. Vegeu [resultats i límits](LLIURABILITAT.md). No s’han generat ni consultat claus de client en aquesta sessió de tancament.
 
 ## Canvi local de FASE 1 · 27/12/2026
