@@ -1,4 +1,23 @@
-# Full de ruta · 26/12/2026
+# Full de ruta · 27/12/2026
+
+## FASE 1 — Política comuna SMTP/API
+
+Implementada a `feature/politica-comuna-smtp-api`, des de `master` net i sincronitzat amb `origin/master` (`21d9c71`, PR #4 fusionada). **Canvis locals/publicació per revisió; no desplegats al cloud.**
+
+- Mòdul compartit d’identitat, estat actiu, remitent i quota, aplicat a API i SMTP directe. Revalidació en connexions ja autenticades i abans de la cua.
+- Autorització SMTP opaca d’un sol ús per a API→Haraka, vinculada a client/remitent/destinatari i clau API vigent. El compte intern històric es conserva per diagnòstic, però no pot enviar sense admissió atribuïda.
+- Comptador existent compartit per destinatari, reserva atòmica i sense doble càrrec. Un únic RCPT; errors posteriors retenen reserva conservadora. Migració 1→2 additiva amb backup i reversió estructural assajada.
+- Proves SMTP locals amb Haraka real, STARTTLS, dos clients, concurrència entre canals, canvis en sessions obertes, errors i descart final. Vegeu [evidències](PROVES_FASE1.md) i [decisió tècnica 10](decisions/10-politica-comuna-smtp-api.md).
+
+**Decisions funcionals aprovades per l’usuari el 27/12 i pendents de ratificació conjunta:** contactes editables; grups editables amb pertinença múltiple; CSV opcional; plantilles `{{nom}}` i `{{usuari}}`; enviaments independents per destinatari amb historial individual. Queden per a fases posteriors. No inclou newsletters ni campanyes comercials. Es registra com a acord nou; Q2–Q18/D01–D23 es conserven sense reescriptura retrospectiva.
+
+Següent pas: revisar i ratificar amb el company; assajar activació conjunta API/Haraka/esquema i recuperació en Linux aïllat. Desplegament només en una finestra autoritzada posterior. Cal remitent explícit per als clients SMTP antics i revisar l’avís preexistent de `tar` a Haraka. Continuen pendents seguiment persistent, administració delegada, HTML/adjunts aprovats, supervisió/alerta i recuperació/reconstrucció completa; cap nova funcionalitat futura s’ha implementat ara.
+
+## Estat anterior conservat · 26/12/2026
+
+La resta del document és la fotografia històrica prèvia a aquesta fase. Les mencions a PR #4 oberta i a política comuna pendent descriuen aquell moment; #4 ja està fusionada i la política nova encara no està desplegada.
+
+### Full de ruta anterior · 26/12/2026
 
 Branca `feature/api-portal-cloud`, base `5cb822d`. **Increment API/portal desplegat amb autorització sobre la revisió `04592a4` el 26/12/2026.** Panell: [https://laremesa.es/](https://laremesa.es/). Comprovacions crítiques de la finestra de desplegament superades sense enviar correu extern. Posteriorment, l’usuari ha provat el panell fins a Gmail: recepció confirmada a Spam, amb autenticació del missatge pendent de l’original. El producte complet definit pels acords Q2–Q18 encara té funcionalitats pendents.
 

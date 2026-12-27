@@ -1,5 +1,7 @@
 # Instal·lació, configuració i desplegament
 
+> FASE 1 del 27/12 encara no desplegada: cal activar conjuntament API, `auth_clients.js`, `client_policy.js` i esquema 2, assajar permisos d’escriptura de Haraka i recuperació en Linux aïllat. Els clients SMTP antics necessiten `authorized_from` explícit. El compte SMTP intern existent es conserva per AUTH diagnòstic; els missatges API usen una admissió efímera. [Condicions i reversió](decisions/10-politica-comuna-smtp-api.md). Cap `--apply` executat en aquesta fase.
+
 ## Entorn i preparació local
 
 Node >=22.16 (provat amb 22.24.0 del cloud i 26.13.1 local), npm, OpenSSL i Bash per a les comprovacions de certificats. `node:sqlite` és experimental a Node 22. El desplegament cloud requereix Ubuntu/systemd amb Haraka ja operatiu a `/opt/proj2-lab/haraka`, SQLite a `/var/lib/proj2-haraka/clients.db` i certificat vàlid de `correu.laremesa.es`. El script substitueix l’antic desplegament destructiu: **no fa bootstrap SMTP ni elimina regles de tallafoc**. Una instal·lació des de zero encara requereix preparar aquest substrat i no està assajada.

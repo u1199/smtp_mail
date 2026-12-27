@@ -1,5 +1,7 @@
 # Proves de l’increment API/portal · 26/12/2026
 
+> 27/12: les proves noves de política comuna són a [PROVES_FASE1](PROVES_FASE1.md). Aquest document conserva les evidències del 26/12; no s’han repetit enviaments externs ni desplegaments.
+
 ## Prova real posterior: panell → API → Haraka → Gmail (26/12)
 
 Evidència aportada per l’usuari, amb captures ja verificades visualment; no s’han repetit enviaments ni s’han copiat captures/secrets al repositori.

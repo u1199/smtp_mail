@@ -2,6 +2,8 @@
 
 Estat: implementació sol·licitada per l’usuari; **no acredita ratificació estratègica de Q12**. Els acords Q2–Q18 continuen sent la referència. L’abast d’aquest increment és l’enviament de text per API i portal, sobre el transport cloud existent.
 
+> Actualització 27/12: aquest registre conserva la implementació del 26/12. La política/atribució noves, encara no desplegades, són a [10](10-politica-comuna-smtp-api.md).
+
 ## Motiu i correspondència
 
 | Selecció inicial condicionada | Prototip actual / increment | Justificació i límits |
