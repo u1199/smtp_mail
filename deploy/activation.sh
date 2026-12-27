@@ -46,8 +46,11 @@ admission_open() {
   admission_defaults
   # Caller must validate schema, both plugin copies, runtime and service access.
   [[ -f "$state_dir/admission-blocked" ]] || return 1
+  local unit
+  for unit in "$smtp_unit" "$api_unit"; do
+    if systemctl is-failed --quiet "$unit"; then systemctl reset-failed "$unit"; fi
+  done
   rm "$state_dir/admission-blocked"
-  systemctl reset-failed "$smtp_unit" "$api_unit"
   systemctl start "$smtp_unit"
   systemctl is-active --quiet "$smtp_unit"
   systemctl start "$api_unit"
