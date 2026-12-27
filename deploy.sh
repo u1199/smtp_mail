@@ -4,6 +4,7 @@ set -Eeuo pipefail
 cd "$(dirname "$0")"
 source deploy/certificate.sh
 source deploy/failure.sh
+source deploy/activation.sh
 mode=${1:---plan}
 if [[ "$mode" == --plan ]]; then
   cat <<'PLAN'
@@ -11,9 +12,9 @@ Cloud MVP plan (no changes made):
   1. Check Node >=22.16, active Haraka, DB, listeners and certificate.
   2. Verify private online SQLite/config/certificate backups and record checkpoints.
   3. Scope Haraka hook BEFORE package/Certbot operations; install prerequisites.
-  4. Install immutable API release; migrate SQLite; provision internal SMTP secret once.
-  5. Update AUTH plugin and DB permissions drop-in; restart Haraka only if changed.
-  6. Start localhost API; configure nginx HTTP ACME webroot.
+  4. Persist admission gate and stop API + Haraka; prepare immutable API/SMTP runtime.
+  5. Migrate SQLite, install matching plugins/runtime and verify both service UIDs before reopening.
+  6. Start matching Haraka then API; failures gate/stop both. Configure nginx HTTP ACME webroot.
   7. Reuse valid laremesa.es certificate or issue only that web certificate.
   8. Reconfigure SMTP renewal to webroot; scoped deploy hooks; nginx HTTPS reload.
   9. Check local HTTPS/API/listeners and certbot renew --dry-run (no deploy hooks).
@@ -41,10 +42,14 @@ c=sqlite3.connect('file:/var/lib/proj2-haraka/clients.db?mode=ro', uri=True)
 try:
     if c.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
         raise SystemExit('Clients DB check failed.')
+    missing = c.execute("SELECT count(*) FROM clients WHERE active=1 AND (authorized_from IS NULL OR trim(authorized_from)='')").fetchone()[0]
+    collision = c.execute("SELECT count(*) FROM clients WHERE usuari='proj2-admission'").fetchone()[0]
+    if missing or collision:
+        raise SystemExit('Client policy preflight failed: review explicit senders/reserved identity privately; no clients changed.')
 finally:
     c.close()
 PY
-if [[ -e /var/lib/proj2-deploy/incomplete ]]; then
+if [[ -e /var/lib/proj2-deploy/incomplete || -e /var/lib/proj2-deploy/admission-blocked ]]; then
   echo 'Previous deployment incomplete. Inspect private checkpoint and recovery plan before continuing.' >&2; exit 1
 fi
 # Do not publish previously private auxiliary ports accidentally.
@@ -64,6 +69,7 @@ python=python3
 snapshot_tool=deploy/snapshot.py
 state_dir=/var/lib/proj2-deploy
 mutations_started=0
+admission_managed=0
 trap 'deployment_failed $?' ERR
 trap 'deployment_failed 130' INT
 trap 'deployment_failed 143' TERM
@@ -87,6 +93,10 @@ install -m 0750 deploy/renew-haraka.sh /etc/letsencrypt/renewal-hooks/deploy/har
 checkpoint packages
 apt-get update -qq
 apt-get install -y nginx certbot python3-certbot-nginx
+checkpoint admission-quiesce
+# Set before entering the barrier: a partial gate installation must also fail closed.
+admission_managed=1
+admission_begin
 checkpoint release-and-permissions
 getent group proj2-data >/dev/null || groupadd --system proj2-data
 id proj2-api >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin --gid proj2-data proj2-api
@@ -101,13 +111,21 @@ mkdir -p "$release/app" "$release/base-haraka/plugins"
 # Copy only source and locked manifest, never local env, databases or node_modules.
 install -m 0644 app/*.js app/package.json app/package-lock.json "$release/app/"
 cp -r app/public "$release/app/"
-install -m 0644 base-haraka/plugins/alta_client.js "$release/base-haraka/plugins/"
+install -m 0644 deploy/check-policy.js "$release/app/check-policy.js"
+install -m 0644 base-haraka/plugins/alta_client.js base-haraka/plugins/auth_clients.js "$release/base-haraka/plugins/"
+install -m 0644 base-haraka/plugins/client_policy.js "$release/base-haraka/plugins/"
 chmod 0755 /opt/proj2-api /opt/proj2-api/releases "$release" "$release/app" "$release/base-haraka" "$release/base-haraka/plugins"
 find "$release/app/public" -type d -exec chmod 0755 {} +
 find "$release/app/public" -type f -exec chmod 0644 {} +
 # npm runs without root privileges, even though lifecycle scripts are disabled.
 chown -R proj2-api:proj2-data "$release/app"
 runuser -u proj2-api -- env npm_config_cache=/tmp/proj2-api-npm npm ci --prefix "$release/app" --omit=dev --ignore-scripts --no-audit --no-fund
+# Stage the locked SMTP runtime without touching the old node_modules/config/queue.
+# Only node-gyp/tar change; Haraka remains 3.4.4. Keep old runtime for recovery.
+mkdir -p "$release/smtp-runtime"
+install -m 0644 base-haraka/package.json base-haraka/package-lock.json "$release/smtp-runtime/"
+chown -R proj2-haraka:proj2-haraka "$release/smtp-runtime"
+runuser -u proj2-haraka -- env npm_config_cache=/tmp/proj2-haraka-npm npm ci --prefix "$release/smtp-runtime" --omit=dev --ignore-scripts --no-audit --no-fund
 chown -R root:root "$release"
 chmod -R go-w "$release"
 chmod -R a+rX "$release"
@@ -119,15 +137,22 @@ mkdir -p /etc/proj2-api
 chmod 0700 /etc/proj2-api
 node "$release/app/provision-internal.js"
 checkpoint smtp-activation
-changed=0
+# Switch only while both admission services are stopped. Never remove the old tree.
+mv "$haraka/node_modules" "$haraka/node_modules.pre-$stamp"
+printf '%s\n' "$haraka/node_modules.pre-$stamp" > "$backup/previous-smtp-runtime"
+ln -s "$release/smtp-runtime/node_modules" "$haraka/node_modules"
+install -m 0644 "$release/smtp-runtime/package.json" "$release/smtp-runtime/package-lock.json" "$haraka/"
+if ! cmp -s base-haraka/plugins/client_policy.js "$haraka/plugins/client_policy.js"; then
+  install -o root -g proj2-haraka -m 0640 base-haraka/plugins/client_policy.js "$haraka/plugins/client_policy.js"
+fi
 if ! cmp -s base-haraka/plugins/auth_clients.js "$haraka/plugins/auth_clients.js"; then
   install -o root -g proj2-haraka -m 0640 base-haraka/plugins/auth_clients.js "$haraka/plugins/auth_clients.js"
-  changed=1
 fi
 mkdir -p /etc/systemd/system/proj2-haraka.service.d
 cat > "$backup/api-db.conf.new" <<'UNIT'
 [Service]
 SupplementaryGroups=proj2-data
+UMask=0007
 # deploy.sh manages this existing directory. Avoid systemd resetting its mode to
 # the original StateDirectoryMode=0700 and removing API traversal on SMTP restart.
 StateDirectory=
@@ -135,17 +160,29 @@ ReadWritePaths=/var/lib/proj2-haraka
 UNIT
 if ! cmp -s "$backup/api-db.conf.new" /etc/systemd/system/proj2-haraka.service.d/api-db.conf; then
   install -m 0644 "$backup/api-db.conf.new" /etc/systemd/system/proj2-haraka.service.d/api-db.conf
-  changed=1
 fi
 install -m 0644 deploy/proj2-api.service /etc/systemd/system/
 # Unique staging link: a leftover link from a failed attempt cannot block retry.
 ln -s "$release" "/opt/proj2-api/current.$stamp"
 mv -Tf "/opt/proj2-api/current.$stamp" /opt/proj2-api/current
 systemctl daemon-reload
-if [[ "$changed" == 1 ]]; then systemctl restart proj2-haraka; fi
+checkpoint coordinated-policy-check
+# Migration/root work may have created journals: normalize before checking service UIDs.
+chown proj2-haraka:proj2-data "$db"
+chmod 0660 "$db"
+for p in "$db-wal" "$db-shm"; do [[ ! -f "$p" ]] || { chown proj2-haraka:proj2-data "$p"; chmod 0660 "$p"; }; done
+cmp -s "$release/base-haraka/plugins/auth_clients.js" "$haraka/plugins/auth_clients.js"
+cmp -s "$release/base-haraka/plugins/client_policy.js" "$haraka/plugins/client_policy.js"
+node - "$release/smtp-runtime" <<'JS'
+const base=process.argv[2];
+if(require(base+'/node_modules/Haraka/package.json').version!=='3.4.4' || require(base+'/node_modules/tar/package.json').version!=='8.0.2' || require(base+'/node_modules/node-gyp/package.json').version!=='13.2.0') process.exit(1);
+JS
+for service_user in proj2-api proj2-haraka; do
+  runuser -u "$service_user" -- node "$release/app/check-policy.js" "$release" "$db"
+done
 checkpoint api-activation
 systemctl enable proj2-api >/dev/null
-systemctl restart proj2-api
+admission_open
 for i in {1..20}; do curl -fsS http://127.0.0.1:3000/api/salut >/dev/null && break; sleep 1; done
 curl -fsS http://127.0.0.1:3000/api/salut >/dev/null
 checkpoint nginx-http

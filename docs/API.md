@@ -2,6 +2,10 @@
 
 Base desplegada: `https://laremesa.es`, revisió `04592a4` el 26/12/2026. El portal serveix el mateix Express darrere de nginx. Salut/HTTPS i negatives públiques verificades durant el desplegament. La prova posterior del 26/12 amb clau de client vàlida ha recorregut panell → API → Haraka → Gmail, amb recepció a Spam; clau incorrecta rebutjada. Vegeu [resultats i límits](LLIURABILITAT.md). No s’han generat ni consultat claus de client en aquesta sessió de tancament.
 
+## Canvi local de FASE 1 · 27/12/2026
+
+Contracte HTTP i portal conservats. La branca nova usa política i quota compartides amb SMTP directe i autorització efímera per cada API→Haraka; no consumeix dues vegades la quota. `api_usage` manté el consum existent, incloent reserves amb resultat incert. Només s’admet un destinatari per missatge. API key revocada/rotada invalida autoritzacions en curs; suspensió afecta els dos canals. [Detall i límits](decisions/10-politica-comuna-smtp-api.md). Aquests canvis encara no estan desplegats; la base pública indicada abans continua sent el MVP anterior.
+
 ## Enviar
 
 `POST /api/enviar`, `Content-Type: application/json`, `Authorization: Bearer <api_key>`.

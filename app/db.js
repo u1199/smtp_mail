@@ -24,7 +24,9 @@ async function migrate(filename = process.env.DB_PATH || defaultPath, backupDir 
   mkdirSync(path.dirname(filename), { recursive: true, mode: 0o700 });
   const db = openDb(filename);
   const columns = db.prepare('PRAGMA table_info(clients)').all().map(c => c.name);
-  if (db.prepare("SELECT name FROM sqlite_master WHERE name='api_schema'").get()) { db.close(); return null; }
+  const version = db.prepare("SELECT name FROM sqlite_master WHERE name='api_schema'").get()
+    ? db.prepare('SELECT max(version) version FROM api_schema').get().version : 0;
+  if (version >= 2) { db.close(); return null; }
   mkdirSync(backupDir, { recursive: true, mode: 0o700 });
   const snapshot = path.join(backupDir, `clients-${Date.now()}-${randomBytes(4).toString('hex')}.db`);
   try {
@@ -34,25 +36,26 @@ async function migrate(filename = process.env.DB_PATH || defaultPath, backupDir 
     try { if (copy.prepare('PRAGMA integrity_check').get().integrity_check !== 'ok') throw new Error('Backup integrity'); }
     finally { copy.close(); }
     db.exec('BEGIN IMMEDIATE');
-    db.exec('CREATE TABLE IF NOT EXISTS clients (usuari TEXT PRIMARY KEY, hash TEXT)');
-    for (const [name, type] of Object.entries({ active: 'INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))', api_key_hash: 'TEXT', authorized_from: 'TEXT', daily_limit: 'INTEGER NOT NULL DEFAULT 100 CHECK(daily_limit>0)' })) {
-      if (!columns.includes(name)) db.exec(`ALTER TABLE clients ADD COLUMN ${name} ${type}`);
+    if (version < 1) {
+      db.exec('CREATE TABLE IF NOT EXISTS clients (usuari TEXT PRIMARY KEY, hash TEXT)');
+      for (const [name, type] of Object.entries({ active: 'INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))', api_key_hash: 'TEXT', authorized_from: 'TEXT', daily_limit: 'INTEGER NOT NULL DEFAULT 100 CHECK(daily_limit>0)' })) {
+        if (!columns.includes(name)) db.exec(`ALTER TABLE clients ADD COLUMN ${name} ${type}`);
+      }
+      db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS clients_api_key ON clients(api_key_hash) WHERE api_key_hash IS NOT NULL;
+        CREATE TABLE smtp_internal (usuari TEXT PRIMARY KEY, hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE api_usage (usuari TEXT NOT NULL REFERENCES clients(usuari), day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(usuari,day));
+        CREATE TABLE api_schema (version INTEGER PRIMARY KEY);
+        INSERT INTO api_schema VALUES(1);`);
     }
-    db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS clients_api_key ON clients(api_key_hash) WHERE api_key_hash IS NOT NULL;
-      CREATE TABLE smtp_internal (usuari TEXT PRIMARY KEY, hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
-      CREATE TABLE api_usage (usuari TEXT NOT NULL REFERENCES clients(usuari), day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(usuari,day));
-      CREATE TABLE api_schema (version INTEGER PRIMARY KEY);
-      INSERT INTO api_schema VALUES(1); COMMIT;`);
+    db.exec(`CREATE TABLE smtp_admissions (
+      token_hash TEXT PRIMARY KEY, usuari TEXT NOT NULL REFERENCES clients(usuari),
+      credential TEXT NOT NULL, sender TEXT NOT NULL, recipient TEXT NOT NULL,
+      day TEXT NOT NULL, expires INTEGER NOT NULL, used_by TEXT);
+      CREATE INDEX smtp_admissions_expiry ON smtp_admissions(expires);
+      INSERT INTO api_schema VALUES(2); COMMIT;`);
     return snapshot;
   } catch (error) { if (db.isTransaction) db.exec('ROLLBACK'); throw error; }
   finally { db.close(); }
 }
-function reserve(db, user, day) {
-  return db.prepare(`INSERT INTO api_usage(usuari,day,count)
-    SELECT usuari,?,1 FROM clients WHERE usuari=? AND active=1 AND api_key_hash IS NOT NULL
-    ON CONFLICT(usuari,day) DO UPDATE SET count=count+1
-    WHERE count < (SELECT daily_limit FROM clients WHERE usuari=excluded.usuari)
-    RETURNING count`).get(day, user);
-}
-module.exports = { openDb, migrate, keyHash, newKey, passwordHash, passwordMatches, reserve };
+module.exports = { openDb, migrate, keyHash, newKey, passwordHash, passwordMatches };
 if (require.main === module) migrate().then(file => console.log(file ? 'Migració completada amb còpia privada.' : 'Esquema ja actualitzat.')).catch(() => { console.error('Migració fallida; revisa els permisos i la còpia privada.'); process.exitCode = 1; });
