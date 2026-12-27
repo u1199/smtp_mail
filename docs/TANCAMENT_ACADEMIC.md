@@ -8,6 +8,8 @@ La PR #4 està fusionada a master. La política comuna SMTP/API, quota agregada,
 
 Les decisions noves de contactes/grups/CSV/plantilles i enviaments individuals consten al [full de ruta](FULL_DE_RUTA.md) com a aprovades per l’usuari i pendents de ratificació conjunta, sense alterar Q2–Q18. No implementades en FASE 1. Seguiment, administració delegada, HTML/adjunts, supervisió, recuperació i ratificació estratègica de Q12 continuen pendents.
 
+FASE 1B afegeix barrera de desplegament, permisos WAL/SHM i recuperació sense sobreescriure consum, assajats en Linux aïllat. El cloud només s’ha inspeccionat en lectura; no s’hi ha desplegat ni restaurat res. [Evidències](PROVES_FASE1.md). Això no tanca reconstrucció completa, supervisió ni seguiment d’enviaments.
+
 ## Fonts i criteri
 
 Enunciat original disponible al workspace: `PROJ2/docs/references/cmxsi_PROJ2_escenari_entregues_temes.pdf`, quatre pàgines llegides en aquesta sessió. SHA-256 `52d78af37044993998bfe0cb1620fc1cfb58b88405e49cf25cc142ee1d3525db`. No està inclòs al repositori de codi. Feedback local `PROJ2/xerrada.txt`: servidor propi operat per ISP, evitar Postal, API pròpia i web sobre la mateixa API. Acords [Q2–Q18/D01–D23](decisions/03-decisions-i-alternatives.md) i [revisió 08](decisions/08-revisio-final-requisits-i-validacions.md).

@@ -1,13 +1,15 @@
 # Instal·lació, configuració i desplegament
 
-> FASE 1 del 27/12 encara no desplegada: cal activar conjuntament API, `auth_clients.js`, `client_policy.js` i esquema 2, assajar permisos d’escriptura de Haraka i recuperació en Linux aïllat. Els clients SMTP antics necessiten `authorized_from` explícit. El compte SMTP intern existent es conserva per AUTH diagnòstic; els missatges API usen una admissió efímera. [Condicions i reversió](decisions/10-politica-comuna-smtp-api.md). Cap `--apply` executat en aquesta fase.
+> FASE 1/1B encara no desplegada. Activació coordinada, permisos SQLite/WAL/SHM i recuperació assajats en Linux aïllat; cloud comprovat només en lectura. Cal aprovació posterior per executar `--apply`, que interromprà temporalment admissió API/SMTP. [Evidències per entorn](PROVES_FASE1.md) i [decisió 11](decisions/11-consolidacio-desplegament.md).
 
 ## Entorn i preparació local
 
-Node >=22.16 (provat amb 22.24.0 del cloud i 26.13.1 local), npm, OpenSSL i Bash per a les comprovacions de certificats. `node:sqlite` és experimental a Node 22. El desplegament cloud requereix Ubuntu/systemd amb Haraka ja operatiu a `/opt/proj2-lab/haraka`, SQLite a `/var/lib/proj2-haraka/clients.db` i certificat vàlid de `correu.laremesa.es`. El script substitueix l’antic desplegament destructiu: **no fa bootstrap SMTP ni elimina regles de tallafoc**. Una instal·lació des de zero encara requereix preparar aquest substrat i no està assajada.
+Node compatible amb les dependències (validats 22.24.0 del cloud i 26.13.1 local), npm, OpenSSL i Bash per a les comprovacions de certificats. `node:sqlite` és experimental a Node 22. El desplegament cloud requereix Ubuntu/systemd amb Haraka ja operatiu a `/opt/proj2-lab/haraka`, SQLite a `/var/lib/proj2-haraka/clients.db` i certificat vàlid de `correu.laremesa.es`. El script substitueix l’antic desplegament destructiu: **no fa bootstrap SMTP ni elimina regles de tallafoc**. Una instal·lació des de zero encara requereix preparar aquest substrat i no està assajada.
 
 ```bash
-cd app
+cd base-haraka
+npm ci --ignore-scripts
+cd ../app
 npm ci --ignore-scripts
 npx playwright install chromium
 npm test
@@ -60,15 +62,15 @@ No passis secrets per arguments ni els enganxis a incidències, captures o trans
 
 systemd carrega `/etc/proj2-api/.env`, directori 0700, fitxer root 0600. No cal `dotenv`. Per a desenvolupament exclusivament amb configuració privada de prova, Node permet `node --env-file=RUTA_PRIVADA app/server.js`. No activis `NODE_DEBUG`, logs de Nodemailer ni bolcats de l’entorn.
 
-El directori de DB es gestiona des del desplegador (2770, grup `proj2-data`, fitxer 0660). Un drop-in d’Haraka afegeix el grup suplementari, buida `StateDirectory` i explicita `ReadWritePaths`: evita que l’antic `StateDirectoryMode=0700` restableixi els permisos i bloquegi l’API en reiniciar SMTP. El seu usuari/grup principal i la cua es conserven. Aquest canvi requereix el mateix únic reinici condicional que el plugin; les reexecucions sense canvis no reinicien SMTP.
+El directori de DB es gestiona des del desplegador (2770, grup `proj2-data`, fitxer 0660). Un drop-in d’Haraka afegeix el grup suplementari, buida `StateDirectory` i explicita `ReadWritePaths`: evita que l’antic `StateDirectoryMode=0700` restableixi els permisos i bloquegi l’API en reiniciar SMTP. El seu usuari/grup principal i la cua es conserven. FASE 1B afegeix `UMask=0007` a Haraka per compartir WAL/SHM nous. Cada actualització tanca l’admissió, atura API/Haraka i activa les dues versions de manera coordinada; ja no hi ha el reinici condicional anterior. No es canvien els permisos específics de la cua ni dels secrets SMTP.
 
 ## Finestra cloud (requereix aprovació explícita)
 
 Abans del canvi: confirmar DNS A/AAAA dels dos noms, accés públic als ports 80/443, SSH de recuperació, espai lliure i revisió del commit. No crear AAAA si no hi ha IPv6 funcional. No cal enviar missatges per desplegar.
 
-1. Obtenir la branca aprovada en un worktree separat de `/root/correu_smtp`, sense `reset --hard` ni substituir canvis del company. Fer `git fetch origin`, comprovar el commit remot i crear un worktree nou per a `feature/api-portal-cloud`; no canviar master del checkout original ni reutilitzar un directori brut.
+1. Obtenir la branca aprovada en un worktree separat de `/root/correu_smtp`, sense `reset --hard` ni substituir canvis del company. Fer `git fetch origin`, comprovar el commit remot i crear un worktree nou per a `feature/politica-comuna-smtp-api`; no canviar master del checkout original ni reutilitzar un directori brut.
 2. Executar `sudo bash deploy.sh --check` i revisar `--plan`.
-3. Executar `sudo bash deploy.sh --apply`. Verifica un snapshot privat abans de mutar runtime. **Instal·la el hook acotat d’Haraka abans dels paquets i de qualsevol invocació Certbot, inclosa `certonly`**. Instal·la nginx/Certbot si falten; crea usuari API i grup de dades; prepara release, compte intern, plugin AUTH i unitat. Reinicia Haraka només si canvia AUTH o el drop-in de permisos. Reinicia només l’API a cada release.
+3. Executar `sudo bash deploy.sh --apply`. Verifica un snapshot privat abans de mutar runtime. **Instal·la el hook acotat d’Haraka abans dels paquets i de qualsevol invocació Certbot, inclosa `certonly`**. Instal·la nginx/Certbot si falten. Després posa una barrera persistent `ConditionPathExists` als dos serveis i els atura, tancant les sessions antigues abans de canviar versions. Reutilitza els comptes de servei existents; prepara release API i runtime SMTP immutables, migra 1→2 amb backup i conserva credencials/consum. Canvia plugins, runtime i unitats amb admissió tancada. Comprova esquema, còpies de plugins, versions i accés SQLite amb els dos UID; només aleshores obre la barrera, inicia Haraka i després l’API.
 4. Publica HTTP-01 via webroot; reutilitza certificat web vàlid que cobreixi `laremesa.es` o n’emet un separat. Reconfigura amb `certbot reconfigure --webroot`, sense regenerar el certificat SMTP. El nou hook ja és actiu; comprova línia i canvis abans de reiniciar SMTP. Valida nginx abans de recarregar.
 5. Executa dry-run de les dues línies sense `--run-deploy-hooks` i amb `--no-directory-hooks`, activa `certbot.timer`, verifica HTTPS local amb nom real i escoltes.
 6. Des de Windows, verificar HTTPS públic i rebuig TCP directe a 3000/1025/8025; comprovar el panell al navegador. Si s’autoritza un enviament final, fer-ne un a una bústia controlada i registrar separadament acceptació SMTP i recepció.
@@ -92,6 +94,19 @@ sudo python3 deploy/snapshot.py plan /var/backups/proj2-api/INSTANT
 
 La primera ordre verifica el snapshot; la segona mostra fase i passos de recuperació sense aplicar-los. Abans d’extreure res, consultar el manifest i seleccionar només els fitxers afectats de `config.tar.gz`; no extreure tot `/etc` sobre una instal·lació viva. Després de recuperar i verificar serveis, l’operador pot retirar únicament el marcador `incomplete`, conservant el snapshot i el seu historial. Una reexecució no pot resoldre’l de manera implícita.
 
-Recuperació amb una segona sessió SSH oberta: aturar `proj2-api`; recuperar l’enllaç `current` anterior i la unitat API des del backup si existien (o deixar l’API aturada a la primera instal·lació); restaurar el plugin AUTH anterior només si el canvi ha causat la incidència i reiniciar Haraka una vegada; restaurar els fitxers nginx afectats, retirar només els dos enllaços `proj2-*` nous si abans no existien, executar `nginx -t` abans de recarregar. Reconciliar renovació, webroot i hooks: **no restaurar l’antic hook incondicional ni `standalone` amb nginx ocupant 80**. No esborrar certificats emesos ni dades noves. Les columnes additives són compatibles amb el plugin antic: no cal restaurar SQLite per tornar a l’SMTP anterior. Cap ordre de recuperació forma part de `--check`.
+Recuperació amb una segona sessió SSH oberta, dins de la finestra autoritzada:
 
-Si cal restaurar DB per corrupció, aturar tots els escriptors (API i qualsevol alta administrativa; revisar accés SMTP), fer una còpia privada de l’estat actual, validar la integritat de la instantània i restaurar-la amb permisos `proj2-haraka:proj2-data` 0660; reconciliar compte intern i `.env` abans d’arrencar. Això pot perdre canvis posteriors: decisió expressa de l’operador. No substituir mai la cua ni el DB de Mailpit. Recuperació descrita però encara no assajada al cloud.
+1. Conservar `/var/lib/proj2-deploy/admission-blocked` i aturar ambdós serveis. El trap nou ho fa automàticament després de qualsevol error un cop gestionada l’admissió. La condició es llegeix al gestor systemd, no amb els UID sense accés al directori privat. Confirmar MainPID=0 als dos serveis i mantenir també `incomplete`.
+2. Verificar el snapshot i el checkpoint, i fer una còpia privada de l’estat actual si cal intervenir. **Preferir avançar amb els fitxers nous coherents:** conservar esquema 2, tots els clients, credencials i consum actuals; no copiar `clients.db` del backup damunt de dades noves. El runtime anterior es conserva a `node_modules.pre-INSTANT` i la ruta es registra a `previous-smtp-runtime`, però tornar al plugin antic reobre el buit de política i no és una recuperació segura.
+3. Reparar només els fitxers de release/plugin/enllaç implicats, amb l’admissió bloquejada. Confirmar `current` apuntant a la release aprovada, els plugins live idèntics a `release/base-haraka/plugins/`, runtime Haraka 3.4.4 / node-gyp 13.2.0 / tar 8.0.2, schema 2 i permisos 2770/0660/umask 0007. Executar `node RELEASE/app/check-policy.js RELEASE DB_PATH` **com cadascun dels UID de servei**; no imprimeix dades i només obre/tanca una transacció sense canviar consum.
+4. Únicament amb totes les comprovacions superades, carregar `deploy/activation.sh` del checkout aprovat i usar `admission_open` per treure la barrera i iniciar Haraka seguit de l’API. Si falla, tornar a executar `admission_fail_closed` i investigar; no deixar un sol canal actiu amb combinació antiga/nova.
+5. Comprovar salut HTTP, serveis, listeners i TLS/AUTH sense enviar missatges; validar nginx abans de recarregar fitxers reparats. Reconciliar renovació/webroot sense restaurar l’antic hook incondicional ni `standalone`. Només després de verificar la recuperació es retira `incomplete`, conservant backup i historial.
+
+Aquesta seqüència s’ha assajat al runner amb systemd i processos sintètics, incloent fallada posterior a l’activació i consum nou preservat (42→47). No s’ha executat al cloud ni s’ha assajat una restauració completa del host. El script d’assaig `deploy/tests/linux_rehearsal.sh` refusa executar-se fora de GitHub-hosted CI; no és una eina de recuperació de producció. Cap ordre de recuperació forma part de `--check`.
+
+
+Si cal restaurar DB per corrupció, aturar tots els escriptors (API i qualsevol alta administrativa; revisar accés SMTP), fer una còpia privada de l’estat actual, validar la integritat de la instantània i restaurar-la amb permisos `proj2-haraka:proj2-data` 0660; reconciliar compte intern i `.env` abans d’arrencar. Això pot perdre canvis posteriors: decisió expressa de l’operador. No substituir mai la cua ni el DB de Mailpit. Restauració per corrupció encara no assajada al cloud; és diferent de la recuperació per fallada de desplegament provada al runner.
+
+## Lectura de precondicions cloud · 27/12/2026
+
+[Resultats agregats](PROVES_FASE1.md): esquema 1 íntegre, serveis actius i cap client actiu sense remitent explícit. No s’ha modificat cap client. Si el preflight en detecta algun abans de la finestra, atura el desplegament; revisar-lo privadament i validar un remitent o acordar una suspensió. No inferir el remitent del nom d’usuari ni regenerar credencials. L’audit del runtime instal·lat continuarà afectat fins que s’apliqui la release nova.

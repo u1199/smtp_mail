@@ -5,3 +5,5 @@ La base Q2–Q18 es conserva als documents històrics 01–05 i 08 importats del
 El guió de presentació, materials acadèmics, assets visuals i exports d’evidències no s’han copiat al repositori de codi. Les referències històriques a aquests materials queden com a text. Això no revalida decisions ni converteix propostes antigues en funcionalitats provades.
 
 Actualització 27/12: [10 · Política comuna SMTP/API](10-politica-comuna-smtp-api.md) documenta FASE 1 i els acords funcionals futurs, aprovats per l’usuari i pendents de ratificació conjunta. El document 09 descriu la fase històrica anterior.
+
+[11 · Consolidació de desplegament](11-consolidacio-desplegament.md) registra la barrera d’activació, WAL/SHM, recuperació i actualització compatible node-gyp/tar de FASE 1B, sense canviar Q2–Q18.

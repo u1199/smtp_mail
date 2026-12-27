@@ -37,3 +37,5 @@ Guies: [instal·lació i recuperació](docs/INSTALLACIO.md), [API i panell](docs
 Haraka/Express/SQLite/nginx és l’evolució tècnica sol·licitada del prototip; no consta ratificació estratègica del canvi respecte Q12. Aquest increment cobreix text pla amb un destinatari i un remitent per client. HTML/adjunts aprovats, autogestió, historial, rebots, alertes i restauració assajada continuen pendents. No es declara complet el producte aprovat ni es confon acceptació SMTP amb lliurament a la bústia.
 
 FASE 1 (27/12): política comuna SMTP/API i quota per destinatari implementades per revisió, **no desplegades**. El compte intern històric no pot enviar; l’API delega una admissió d’un sol ús vinculada al client. SMTP directe rellegeix política també en sessions obertes. [Disseny i decisions futures](docs/decisions/10-politica-comuna-smtp-api.md).
+
+FASE 1B: activació coordinada amb barrera persistent, permisos WAL/SHM i recuperació assajats en Linux aïllat; node-gyp/tar corregits mantenint Haraka 3.4.4. Cloud inspeccionat només en lectura. [Evidències per entorn](docs/PROVES_FASE1.md). Cap desplegament ni inici de FASE 2.

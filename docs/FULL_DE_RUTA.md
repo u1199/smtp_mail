@@ -1,5 +1,15 @@
 # Full de ruta · 27/12/2026
 
+## FASE 1B — Consolidació per desplegar
+
+Mateixa branca i [PR #5](https://github.com/u1199/smtp_mail/pull/5), sense merge ni desplegament. S’ha corregit l’activació: barrera persistent de systemd, aturada API/Haraka abans de mutar versions, migració i runtime/plugins coherents, comprovacions amb ambdós UID i obertura ordenada. Fallades posteriors tornen a bloquejar/aturar ambdós serveis. Recuperació preferida avançant, conservant DB i consum nous; mai tornar al plugin permissiu com a drecera.
+
+Permisos de WAL/SHM assajats en Linux aïllat; Haraka adoptarà umask 0007 amb directori 2770 i fitxers 0660. Corregida la cadena node-gyp/tar amb versions 13.2.0/8.0.2, mantenint Haraka 3.4.4. Proves locals: 19 Node i 5 Python; [assaig Linux i lectura cloud diferenciats](PROVES_FASE1.md). La correcció encara no està aplicada al cloud.
+
+Lectura cloud: esquema 1 íntegre, serveis actius, cap client actiu sense remitent explícit. No cal alterar clients automàticament. Si n’apareixen abans de la finestra, el preflight atura el desplegament: l’operador ha de validar/assignar el remitent o acordar una suspensió, amb autorització; no s’infereix ni es regenera cap credencial.
+
+Pendent d’aprovació: fusió de la PR i finestra de desplegament sobre un commit net aprovat, amb interrupció breu d’admissió SMTP/API, actualització/migració i arrencada coordinada. [Procediment i recuperació](INSTALLACIO.md), [decisió 11](decisions/11-consolidacio-desplegament.md). La fase 2 no ha començat; no s’han implementat contactes/grups/plantilles/historial ni enviaments múltiples.
+
 ## FASE 1 — Política comuna SMTP/API
 
 Implementada a `feature/politica-comuna-smtp-api`, des de `master` net i sincronitzat amb `origin/master` (`21d9c71`, PR #4 fusionada). **Canvis locals/publicació per revisió; no desplegats al cloud.**
@@ -11,7 +21,7 @@ Implementada a `feature/politica-comuna-smtp-api`, des de `master` net i sincron
 
 **Decisions funcionals aprovades per l’usuari el 27/12 i pendents de ratificació conjunta:** contactes editables; grups editables amb pertinença múltiple; CSV opcional; plantilles `{{nom}}` i `{{usuari}}`; enviaments independents per destinatari amb historial individual. Queden per a fases posteriors. No inclou newsletters ni campanyes comercials. Es registra com a acord nou; Q2–Q18/D01–D23 es conserven sense reescriptura retrospectiva.
 
-Següent pas: revisar i ratificar amb el company; assajar activació conjunta API/Haraka/esquema i recuperació en Linux aïllat. Desplegament només en una finestra autoritzada posterior. Cal remitent explícit per als clients SMTP antics i revisar l’avís preexistent de `tar` a Haraka. Continuen pendents seguiment persistent, administració delegada, HTML/adjunts aprovats, supervisió/alerta i recuperació/reconstrucció completa; cap nova funcionalitat futura s’ha implementat ara.
+Seguiment 1B: activació i recuperació ja assajades en Linux aïllat; revisar i ratificar amb el company abans de fusionar. Desplegament només en una finestra autoritzada posterior. Cal remitent explícit per als clients SMTP antics; l’avís de `tar` queda corregit a la release 1B, pendent d’aplicar al cloud. Continuen pendents seguiment persistent, administració delegada, HTML/adjunts aprovats, supervisió/alerta i recuperació/reconstrucció completa; cap nova funcionalitat futura s’ha implementat ara.
 
 ## Estat anterior conservat · 26/12/2026
 

@@ -2,6 +2,8 @@
 
 Estat: FASE 1 implementada per revisió; **no desplegada**. Conserva Express, Haraka, SQLite, nginx i systemd i els tres fluxos: panell→API→Haraka, aplicació→API→Haraka i SMTP AUTH directe→Haraka. Cap segona API ni servei de política. La implementació compartida és `base-haraka/plugins/client_policy.js`, importada per Express i pel plugin AUTH.
 
+> Consolidació 1B: l’activació coordinada, els permisos WAL/SHM i la correcció de dependències estan descrits a [11](11-consolidacio-desplegament.md), amb assaig Linux i lectura cloud separats. Les mencions següents a assajos pendents són la situació de FASE 1 anterior a 1B.
+
 ## Identitat i admissió
 
 - SMTP directe: AUTH amb la contrasenya existent, TLS obligatori. La sessió conserva l’usuari i l’empremta del verificador SMTP, mai la contrasenya. Cada MAIL, RCPT, DATA, final de DATA i entrada a cua rellegeix l’estat actual. Canviar la contrasenya invalida també sessions obertes. `suspend` talla els dos canals; `revoke` revoca la clau API, no la contrasenya SMTP independent.
