@@ -187,7 +187,7 @@ async function envia(cartes, clau) {
   enviant = true; ocupat(b, 'Enviant…');
   mata.dataset.kind = 'pending'; $('#mata-t').textContent = 'ENVIANT';
   let motiu = 'acceptat';
-  const pendents = cartes.filter(c => c.codi !== 'acceptat');
+  const pendents = cartes.filter(c => !['acceptat', 'incert'].includes(c.codi));
   for (const [i, carta] of pendents.entries()) {
     avisa(status, 'pending', pendents.length > 1 ? `Enviant ${i + 1} de ${pendents.length}…` : 'Enviant…', 'No tanquis la pàgina.');
     carta.codi = await enviaUn(carta.cos, clau);
@@ -196,6 +196,8 @@ async function envia(cartes, clau) {
   }
   enviant = false; ocupat(b);
   if (!compte && !clau) { neteja(); return; } // la sessió s'ha tancat a mig enviar
+  // Un dubte d'abans continua visible encara que la resta hagi anat bé.
+  if (motiu === 'acceptat' && cartes.some(c => c.codi === 'incert')) motiu = 'incert';
   mostraResultat(cartes, motiu);
 }
 function mostraResultat(cartes, motiu) {
@@ -214,7 +216,7 @@ function mostraResultat(cartes, motiu) {
       crea('b', { textContent: c.codi === 'acceptat' ? 'Acceptat' : c.codi === 'incert' ? 'No se sap' : 'No ha sortit' })))));
     if (falten.length && motiu !== 'acceptat') {
       const torna = crea('button', { type: 'button', className: 'pill fosc petit', textContent: falten.length === 1 ? 'Envia el que falta' : `Envia els ${falten.length} que falten` });
-      torna.addEventListener('click', () => envia(cartes.filter(c => c.codi !== 'incert')));
+      torna.addEventListener('click', () => envia(cartes));
       status.append(torna);
     }
   }

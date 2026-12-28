@@ -187,18 +187,19 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
 });
 test('portal: si no se sap si ha sortit, s’atura i no ofereix repetir-lo', async t => {
   let crides = 0;
-  const f = await fixture(t, { transport: { async sendMail() { crides++; throw new Error('tallat'); } } }), sessio = await f.alta();
-  await f.crida('PUT', '/agenda', { versio: 0, contactes: [{ id: 1, nom: 'A', correu: 'a@example.test' }, { id: 2, nom: 'B', correu: 'b@example.test' }], grups: [{ nom: 'G', qui: [1, 2] }] }, sessio);
+  const f = await fixture(t, { transport: { async sendMail(mail) { crides++; if (mail.to.startsWith('b@')) throw new Error('tallat'); return { accepted: [mail.to] }; } } }), sessio = await f.alta();
+  await f.crida('PUT', '/agenda', { versio: 0, contactes: [{ id: 1, nom: 'A', correu: 'a@example.test' }, { id: 2, nom: 'B', correu: 'b@example.test' }, { id: 3, nom: 'C', correu: 'c@example.test' }], grups: [{ nom: 'G', qui: [1, 2, 3] }] }, sessio);
   const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
   const page = await browser.newPage(); page.setDefaultTimeout(8000);
   await page.goto(f.base + '/#entra');
   await page.locator('#e-correu').fill(CORREU); await page.locator('#e-clau').fill(CONTRASENYA); await page.locator('#form-entra button').click();
-  await page.locator('#a-qui').selectOption({ label: 'G (2)' });
+  await page.locator('#a-qui').selectOption({ label: 'G (3)' });
   await page.locator('#subject').fill('Avís'); await page.locator('#text').fill('Text');
   await page.locator('#send-form button[type="submit"]').click(); await page.locator('#status[data-kind="warning"]').waitFor();
-  assert.equal(crides, 1);
-  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['No se sap', 'No ha sortit']);
-  await page.locator('#status button').click(); await page.locator('#status[data-kind="pending"]').waitFor({ state: 'detached' });
   assert.equal(crides, 2);
+  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Acceptat', 'No se sap', 'No ha sortit']);
+  await page.locator('#status button').click(); await page.locator('#status[data-kind="warning"] li:last-child b', { hasText: 'Acceptat' }).waitFor();
+  assert.equal(crides, 3);
+  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Acceptat', 'No se sap', 'Acceptat']);
   assert.equal(await page.locator('#status button').count(), 0);
 });
