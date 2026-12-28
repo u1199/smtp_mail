@@ -52,7 +52,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent }) {
   router.post('/registre', async (req, res) => {
     if (limited('registre:' + req.ip, 5)) return massa(res);
     const { correu, nom, us, contrasenya } = req.body;
-    if (!mailbox(correu) || !text(nom, 120) || !text(us, 300) || !text(contrasenya, 200, 12)) return res.status(400).json({ error: 'Revisa les dades del formulari.' });
+    if (!mailbox(correu) || !text(nom, 120) || !/\S\s+\S/.test(nom) || !text(us, 300) || !text(contrasenya, 200, 12)) return res.status(400).json({ error: 'Revisa les dades del formulari.' });
     db.prepare('DELETE FROM comptes WHERE client IS NULL AND creat < ?').run(now() - 7 * DIA);
     if (db.prepare('SELECT count(*) n FROM comptes WHERE client IS NULL').get().n >= MAX_PENDENTS) return res.status(503).json({ error: 'Ara no podem rebre més sol·licituds.' });
     // La mateixa resposta tant si el correu ja té compte com si no.

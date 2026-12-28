@@ -23,7 +23,7 @@ async function fixture(t, options = {}) {
     return { status: r.status, cos: await r.json(), galeta: r.headers.get('set-cookie') };
   };
   const revisa = (args, input) => spawnSync(process.execPath, [path.resolve(__dirname, '../revisa.js'), ...args], { env: { ...process.env, DB_PATH: filename }, input, encoding: 'utf8' });
-  const registra = (correu = CORREU) => crida('POST', '/registre', { correu, nom: 'Persona', us: 'Avisos', contrasenya: CONTRASENYA });
+  const registra = (correu = CORREU) => crida('POST', '/registre', { correu, nom: 'Persona Prova', us: 'Avisos', contrasenya: CONTRASENYA });
   const entra = async (correu = CORREU, contrasenya = CONTRASENYA) => { const r = await crida('POST', '/sessio', { correu, contrasenya }); return { ...r, sessio: r.galeta?.split(';')[0] }; };
   const alta = async (correu = CORREU, client = 'nou', remitent = 'avisos@example.test') => { await registra(correu); assert.equal(revisa(['aprova', correu, client, remitent]).status, 0); return (await entra(correu)).sessio; };
   const api = clau => fetch(base + '/api/enviar', { method: 'POST', headers: { Authorization: 'Bearer ' + clau, 'Content-Type': 'application/json' }, body: JSON.stringify({ destinatari: 'b@example.test', assumpte: 'Prova', text: 'Local' }) });
@@ -45,7 +45,7 @@ test('comptes: registre pendent, revisió de l’operador i inici de sessió', a
   assert.equal((await f.entra('ningu@example.test')).status, 401);
   const r = await f.entra();
   assert.match(r.galeta, /^__Host-sessio=.*HttpOnly.*Secure.*SameSite=Strict/);
-  assert.deepEqual(r.cos.compte, { correu: CORREU, nom: 'Persona', remitent: 'avisos@example.test', actiu: true, clau: false });
+  assert.deepEqual(r.cos.compte, { correu: CORREU, nom: 'Persona Prova', remitent: 'avisos@example.test', actiu: true, clau: false });
   assert.equal((await f.crida('GET', '/', {}, r.sessio)).cos.compte.correu, CORREU);
   await f.crida('DELETE', '/sessio', {}, r.sessio);
   assert.equal((await f.crida('GET', '/', {}, r.sessio)).cos.compte, null);
@@ -53,7 +53,8 @@ test('comptes: registre pendent, revisió de l’operador i inici de sessió', a
 });
 test('comptes: dades incorrectes, format, intents i sessió caducada', async t => {
   let ara = Date.now(); const f = await fixture(t, { now: () => ara });
-  assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'P', us: 'U', contrasenya: 'curta' })).status, 400);
+  assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'P Q', us: 'U', contrasenya: 'curta' })).status, 400);
+  assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'Organització', us: 'U', contrasenya: CONTRASENYA })).status, 400);
   assert.equal((await f.crida('POST', '/registre', {}, '', { 'Content-Type': 'text/plain' })).status, 415);
   const sessio = await f.alta();
   ara += 9 * 3600000;
@@ -139,7 +140,7 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
   page.on('console', m => { if (/Content Security Policy/.test(m.text())) errors.push(m.text()); });
   const entra = async () => { await page.locator('#e-correu').fill(CORREU); await page.locator('#e-clau').fill(CONTRASENYA); await page.locator('#form-entra button').click(); };
   await page.goto(f.base + '/#registre');
-  for (const [id, v] of [['#r-nom', 'Persona'], ['#r-correu', CORREU], ['#r-us', 'Avisos'], ['#r-clau', CONTRASENYA]]) await page.locator(id).fill(v);
+  for (const [id, v] of [['#r-nom', 'Persona Prova'], ['#r-correu', CORREU], ['#r-us', 'Avisos'], ['#r-clau', CONTRASENYA]]) await page.locator(id).fill(v);
   await page.locator('#form-registre button').click();
   await page.locator('#registre-msg[data-kind="success"]').waitFor();
   await page.goto(f.base + '/#panell');
@@ -242,13 +243,13 @@ test('altes: l’enllaç i la contrasenya creen un client propi amb límit de 50
   assert.deepEqual({ ...f.db.prepare("SELECT k.usuari,k.authorized_from,k.daily_limit FROM comptes c JOIN clients k ON k.usuari=c.client").get() }, { usuari: 'persona-2', authorized_from: 'avisos@example.test', daily_limit: 50 });
   assert.equal((await confirma(token)).cos.codi, 'enllac');
   // Un compte actiu no es pot trepitjar tornant-lo a registrar.
-  assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'Altre', us: 'Altre', contrasenya: 'contrasenya-intrusa' })).status, 202);
+  assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'Altre Nom', us: 'Altre', contrasenya: 'contrasenya-intrusa' })).status, 202);
   assert.equal(f.sent.length, 1); assert.equal((await f.entra()).status, 200);
 });
 test('altes: enllaç caducat, l’última sol·licitud mana, límit d’enviaments i interruptor', async t => {
   let ara = Date.now(); const f = await fixture(t, { now: () => ara });
   const confirma = (token, contrasenya) => f.crida('POST', '/confirma', { token, contrasenya });
-  await f.crida('POST', '/registre', { correu: CORREU, nom: 'Intrús', us: 'U', contrasenya: 'contrasenya-intrusa' });
+  await f.crida('POST', '/registre', { correu: CORREU, nom: 'Intrús Nom', us: 'U', contrasenya: 'contrasenya-intrusa' });
   const primer = f.enllac();
   await f.registra(); assert.equal(f.sent.length, 1); // massa seguit
   ara += 61000; await f.registra(); assert.equal(f.sent.length, 2);
@@ -284,4 +285,20 @@ test('portal: {{nom}} surt bé amb qualsevol manera d’escriure’l i avisa si 
   assert.equal(await page.locator('#p-text').textContent(), 'Hola Berta Mas,');
   await page.locator('#send-form button[type="submit"]').click(); await page.locator('#status[data-kind="success"]').waitFor();
   assert.equal(f.correus()[0].text, 'Hola Berta Mas,'); assert.match(await page.locator('#status').textContent(), /^Correu enviatJa va de camí\.$/);
+});
+test('portal: en recarregar no es veu la portada, saluda pel nom i demana els cognoms', async t => {
+  const f = await fixture(t); await f.alta();
+  const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
+  const page = await browser.newPage(); page.setDefaultTimeout(8000);
+  await page.goto(f.base + '/#registre'); await page.locator('#r-nom').fill('Persona'); await page.locator('#form-registre button').click();
+  assert.match(await page.locator('#r-nom-err').textContent(), /cognom/);
+  await page.goto(f.base + '/#entra');
+  await page.locator('#e-correu').fill(CORREU); await page.locator('#e-clau').fill(CONTRASENYA); await page.locator('#form-entra button').click();
+  await page.locator('#t-panell').waitFor(); assert.equal(await page.locator('#salutacio').textContent(), 'Hola, Persona');
+  // Amb el servidor lent, apunta a cada fotograma si s'ha vist la portada o el botó d'entrar.
+  await page.route('**/api/compte', async r => { await new Promise(ok => setTimeout(ok, 400)); await r.continue(); });
+  await page.addInitScript(() => { window.vist = []; const mira = () => { for (const s of ['#v-inici', '#nav-fora', '#v-entra']) if (document.querySelector(s)?.checkVisibility({ visibilityProperty: true })) window.vist.push(s); requestAnimationFrame(mira); }; mira(); });
+  await page.reload(); await page.locator('#t-panell').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.vist), []);
+  assert.equal(await page.title(), 'La Remesa'); assert.equal((await fetch(f.base + '/icona.svg')).headers.get('content-type'), 'image/svg+xml');
 });
