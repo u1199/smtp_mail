@@ -1,0 +1,61 @@
+// Peces petites que fan servir totes les pantalles.
+export const $ = s => document.querySelector(s);
+export const espera = ms => new Promise(r => setTimeout(r, ms));
+export const compta = (n, un, molts) => `${n} ${n === 1 ? un : molts}`;
+
+// Crea elements sempre amb textContent: res del servidor ni de l'usuari no s'interpreta com a HTML.
+export function crea(tag, props = {}, ...fills) {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...fills);
+  return el;
+}
+
+// Mateixes regles que el servidor (client_policy.js).
+export function correuOk(v) {
+  const [local, domini, sobra] = v.split('@');
+  return v.length <= 254 && !!local && !!domini && sobra === undefined && local.length <= 64 &&
+    /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(local) && domini.includes('.') &&
+    domini.split('.').every(x => /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(x));
+}
+
+export function error(el, msg) {
+  $('#' + el.id + '-err').textContent = msg;
+  el.setAttribute('aria-invalid', String(!!msg));
+  return !msg;
+}
+// Cada regla és [camp, funció que retorna l'error o '']. Porta el focus al primer camp dolent.
+export function comprova(regles) {
+  const dolent = regles.map(([el, regla]) => error(el, regla(el.value.trim()))).indexOf(false);
+  if (dolent >= 0) regles[dolent][0].focus();
+  return dolent < 0;
+}
+export function avisa(caixa, kind, titol, text) {
+  caixa.dataset.kind = kind;
+  caixa.replaceChildren(crea('strong', { textContent: titol }), crea('span', { textContent: text }));
+}
+export function ocupat(boto, text) {
+  boto.disabled = !!text;
+  if (text) {
+    boto.dataset.text = boto.textContent;
+    boto.replaceChildren(crea('span', { className: 'roda' }), text);
+  } else boto.textContent = boto.dataset.text;
+}
+
+export function confirma(titol, text, boto) {
+  const d = $('#confirma');
+  $('#t-confirma').textContent = titol;
+  $('#confirma-text').textContent = text;
+  $('#confirma-si').textContent = boto;
+  d.returnValue = 'no';
+  d.showModal();
+  return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'si'), { once: true }));
+}
+
+// Crida a l'API del compte. La sessió va en una galeta HttpOnly que aquest codi no pot llegir.
+export async function api(metode, ruta, cos = {}) {
+  const r = await fetch('/api/compte' + ruta, { method: metode, cache: 'no-store',
+    ...(metode === 'GET' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cos) }) });
+  const dades = await r.json().catch(() => ({})); // nginx pot respondre un error en HTML
+  if (dades.codi === 'sessio') dispatchEvent(new Event('sessio-caducada'));
+  return { ...dades, ok: r.ok, estat: r.status };
+}

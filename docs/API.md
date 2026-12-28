@@ -53,6 +53,20 @@ console.log(response.status); // No imprimir headers ni la clau.
 
 ## Panell
 
-Obrir `/`, introduir clau, destinatari controlat, assumpte i text i prémer **Enviar missatge**. La clau és un input de contrasenya, es buida en iniciar cada petició i en abandonar la pàgina. No s’escriu a localStorage, sessionStorage, cookies ni URLs; no s’envia a recursos de tercers. Es conserva temporalment en memòria per construir la petició. El portal mostra els errors i l’acceptació per SMTP amb text, sense inserir HTML del servidor. No envia reintents automàtics. Cal reintroduir la clau per a un altre enviament.
+Obrir `/#prova`, introduir clau, destinatari controlat, assumpte i text i prémer **Envia el correu** (amb compte, `/#panell` sense clau). La clau és un input de contrasenya, es buida en iniciar cada petició i en abandonar la pàgina. No s’escriu a localStorage, sessionStorage, cookies ni URLs; no s’envia a recursos de tercers. Es conserva temporalment en memòria per construir la petició. El portal mostra els errors i l’acceptació per SMTP amb text, sense inserir HTML del servidor. No envia reintents automàtics. Cal reintroduir la clau per a un altre enviament.
 
 És un formulari de demostració: no ofereix sessió humana, alta autònoma, gestió de dominis, consum ni historial. Les claus de servei no substitueixen la futura autenticació d’administradors de clients.
+
+## Comptes del portal
+
+`/api/compte` és d’ús intern del portal web. No canvia el contracte de `POST /api/enviar`: tots dos camins comparteixen validació, remitent autoritzat i quota diària. La sessió va en una galeta `__Host-sessio` (HttpOnly, Secure, SameSite=Strict, 8 hores) i a la base de dades només se’n desa el hash. Tota petició que no sigui GET ha de ser JSON.
+
+| Ruta | Funció |
+|---|---|
+| `POST /registre` | Sol·licitud `{correu, nom, us, contrasenya}`; queda pendent fins que l’operador l’aprova |
+| `POST /sessio`, `DELETE /sessio`, `GET /` | Entrar, sortir i dades del compte |
+| `POST /clau`, `DELETE /clau` | Crear o anul·lar la clau API. La nova es mostra un sol cop i substitueix l’anterior |
+| `GET /agenda`, `PUT /agenda` | Contactes i grups (màxim 500 i 100). `versio` evita trepitjar canvis: 409 si ha canviat |
+| `POST /enviar` | Un destinatari per petició. `codi` diu què ha passat: `acceptat`, `camps`, `compte`, `minut`, `dia`, `servei` o `incert` |
+
+Per a un grup, el portal envia un correu per persona i s’atura al primer error. Amb `incert` el correu podria haver sortit: el portal no el repeteix ni ofereix repetir-lo. `#prova` manté l’enviament amb una clau API sense compte.

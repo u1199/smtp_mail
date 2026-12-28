@@ -118,3 +118,20 @@ Finestra del 27/12 completada amb el worktree `/root/correu_smtp-politica-1b-945
 Els dry-run de Certbot poden introduir una pausa aleatòria llarga (uns sis minuts observats); comprovar procés/checkpoint, no interrompre ni repetir el desplegament a cegues. Una primera sonda de salut pot fallar mentre arrenca l’API: el bucle de readiness previst ho ha resolt en aquesta finestra.
 
 Per a la prova manual: [passos al panell](DESPLEGAMENT_POLITICA_2026-12-27.md#prova-manual-controlada), un únic destinatari controlat i clau existent. No fer proves de quotes, altes o rotacions sobre dades reals per obtenir evidències que ja té el runner.
+
+## Comptes del portal
+
+El registre no dona accés: l’operador ha de comprovar qui hi ha darrere del correu (el portal no el verifica) i autoritzar un remitent. Al servidor, en un terminal privat:
+
+```bash
+sudo node /opt/proj2-api/current/app/revisa.js llista
+# Client nou, amb el seu remitent autoritzat:
+sudo node /opt/proj2-api/current/app/revisa.js aprova CORREU CLIENT REMITENT
+# Client SMTP/API que ja existeix (conserva remitent, clau i consum):
+sudo node /opt/proj2-api/current/app/revisa.js aprova CORREU CLIENT
+sudo node /opt/proj2-api/current/app/revisa.js esborra CORREU
+```
+
+`contrasenya CORREU` en posa una de nova per stdin (mínim 12 caràcters, amb entrada oculta com a `alta_client.js`) i tanca les sessions. `esborra` elimina el compte del portal, no el client.
+
+La migració afegeix les taules `comptes`, `sessions`, `contactes`, `grups` i `grup_contactes` amb còpia prèvia. La versió d’`api_schema` continua sent 2: Haraka i la política SMTP no canvien. `deploy.sh` no s’ha modificat i ja copia aquests fitxers. Encara no s’ha desplegat al cloud.

@@ -1,19 +1,243 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ca">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>La Remesa · Enviar correu</title><link rel="stylesheet" href="/style.css"><script src="/portal.js" defer></script></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Remesa · Avisos per correu</title>
+<meta name="description" content="Envia per correu els avisos de la teva comunitat o del teu negoci, a mà o des de la teva web.">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/portal.js"></script>
+</head>
 <body>
-<header><a href="/" aria-label="La Remesa, inici"><span class="stamp" aria-hidden="true">↗</span> La Remesa</a><span>Correu transaccional</span></header>
-<main>
-  <aside><div class="route" aria-hidden="true">Aplicació <span>↓</span> La Remesa <span>↓</span> Destinatari</div><h1>Cada missatge,<br>al seu destí.</h1><p>Envia una notificació de prova amb les credencials del teu servei.</p><p class="note">El remitent és el que ha autoritzat l’operador per al teu compte.</p></aside>
-  <section aria-labelledby="form-title"><h2 id="form-title">Nou enviament</h2><p class="intro">Un destinatari. Un missatge de text.</p>
-    <form id="send-form" autocomplete="off">
-      <label for="api-key">API key</label><input id="api-key" name="key" type="password" required autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="key-help"><small id="key-help">S’utilitza només per a aquest enviament. No es desa al navegador.</small>
-      <label for="to">Destinatari</label><input id="to" name="destinatari" type="email" required maxlength="254" placeholder="persona@exemple.cat" autocomplete="off">
-      <label for="subject">Assumpte</label><input id="subject" name="assumpte" required maxlength="200" placeholder="La teva comanda està confirmada">
-      <label for="text">Missatge</label><textarea id="text" name="text" required rows="7" maxlength="25000" placeholder="Escriu el contingut de la notificació..."></textarea>
-      <button type="submit">Enviar missatge</button>
-      <div id="status" role="status" aria-live="polite" tabindex="-1"></div>
-    </form>
-  </section>
-</main><footer>PROJ2 · CMXSI <span>L’acceptació SMTP no confirma el lliurament a la bústia.</span></footer>
-</body></html>
+<a class="skip" href="#contingut">Salta al contingut</a>
+<header><div class="wrap">
+ <a class="marca" href="#inici"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path class="l-creix" fill="#ffcb3d" d="M3 6h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3z"/><path fill="#ffcb3d" d="M3 6h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3z"/><path fill="#d99b0c" d="M10 15h28v19H10z"/><path class="l-solapa" fill="#ffe6a3" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M10 15h28L24 27z"/><g class="l-carta"><path fill="#fff" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M14 17h20v15H14z"/><path stroke="#d5301b" stroke-width="2.6" d="M18 22h12"/></g><path fill="#fff" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M10 15l14 12 14-12v19H10z"/></svg>La Remesa</a>
+ <nav aria-label="Principal" id="nav-sec"><a href="#com">Com funciona</a><a href="#usos">Què hi pots enviar</a><a href="#dev">Desenvolupadors</a><a class="petita" href="#entra">Inicia la sessió</a><a class="petita" href="#registre">Crea un compte</a></nav>
+ <div class="compte" id="nav-fora"><a class="pill clar petit" href="#entra">Inicia la sessió</a><a class="pill groc petit" href="#registre">Crea un compte</a></div>
+ <button class="pill clar petit" id="obre-menu" type="button" aria-expanded="false" aria-controls="nav-sec">Menú</button>
+ <div class="compte" id="nav-dins" hidden><button class="pill clar petit" id="surt" type="button">Surt</button></div>
+</div></header>
+<nav id="menu-compte" aria-label="El teu compte" hidden><div class="wrap"><a href="#panell">Escriu</a><a href="#gent">Contactes i grups</a><a href="#dev">API</a></div></nav>
+<main id="contingut">
+<svg class="defs" aria-hidden="true">
+ <symbol id="ones" viewBox="0 0 1400 520"><path d="M0 60q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 160q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 260q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 360q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 460q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0"/></symbol>
+ <symbol id="s-carta" viewBox="0 0 200 240"><path fill="#ffcb3d" d="M0 0h200v240H0z"/><circle cx="100" cy="112" r="78" fill="#ffdf85"/><path fill="#b92512" d="M34 82h132v92H34z"/><path fill="#d5301b" d="M34 82l66 54 66-54v92H34z"/><path fill="#fff" d="M48 50h104v46l-52 40-52-40z"/><path d="M64 70h72M64 86h50" stroke="#2338d6" stroke-width="7"/><path fill="#d5301b" d="M34 174l54-48 12 10 12-10 54 48z"/><text x="100" y="218" text-anchor="middle" font-size="22" font-weight="800" fill="#2a0f2e">La Remesa</text></symbol>
+ <symbol id="s-avis" viewBox="0 0 200 240"><path fill="#ffcb3d" d="M0 0h200v240H0z"/><path fill="#f5b81c" d="M0 176h200v64H0z"/><path fill="#b92512" d="M100 104l68-32v78l-68 36z"/><path fill="#d5301b" d="M100 104L32 72v78l68 36z"/><path fill="#ff7d66" d="M32 72l68-32 68 32-68 32z"/><path fill="#fff" d="M60 59l68 32v26l16-7V84L76 51z"/><g class="fet"><circle cx="52" cy="150" r="27" fill="#2338d6"/><path d="M40 150l9 9 16-18" fill="none" stroke="#fff" stroke-width="7"/></g><text x="16" y="224" font-size="24" font-weight="800" fill="#2a0f2e">Comandes</text></symbol>
+ <symbol id="s-casa" viewBox="0 0 200 240"><path fill="#ffb3ad" d="M0 0h200v240H0z"/><circle cx="152" cy="48" r="24" fill="#ffcb3d"/><path fill="#f58e86" d="M0 104h44v90H0zM160 88h40v106h-40z"/><path fill="#2338d6" d="M42 56h118v138H42z"/><path fill="#1a2aa6" d="M132 56h28v138h-28z"/><path fill="#2a0f2e" d="M34 46h134v14H34z"/><g fill="#ffcb3d"><path class="llum" d="M56 76h22v26H56z"/><path class="llum c" d="M94 76h22v26H94z"/><path class="llum d" d="M56 116h22v26H56z"/><path class="llum b" d="M94 116h22v26H94z"/></g><path fill="#fff" d="M50 104h34v5H50zM88 104h34v5H88zM50 144h34v5H50zM88 144h34v5H88z"/><path fill="#d5301b" d="M74 158h24v36H74z"/><path fill="#fff" d="M0 194h200v46H0z"/><text x="16" y="225" font-size="24" font-weight="800" fill="#2a0f2e">Comunitats</text></symbol>
+ <symbol id="s-hora" viewBox="0 0 200 240"><path fill="#2338d6" d="M0 0h200v240H0z"/><path fill="#1a2aa6" d="M0 182h200v58H0z"/><g class="rellotge"><path d="M62 176l-14 20M138 176l14 20" stroke="#ffcb3d" stroke-width="12" stroke-linecap="round"/><circle cx="54" cy="56" r="22" fill="#ffcb3d"/><circle cx="146" cy="56" r="22" fill="#ffcb3d"/><circle cx="100" cy="118" r="70" fill="#d5301b"/><circle cx="100" cy="118" r="52" fill="#fff"/><path d="M100 74v8M100 154v8M56 118h8M136 118h8" stroke="#2a0f2e" stroke-width="6"/><path d="M100 118l22 14" stroke="#2a0f2e" stroke-width="8" stroke-linecap="round"/><path class="agulla" d="M100 118V84" stroke="#d5301b" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="118" r="7" fill="#2a0f2e"/></g><text x="16" y="225" font-size="24" font-weight="800" fill="#fff">Recordatoris</text></symbol>
+</svg>
+
+<div id="v-inici" data-vista>
+ <section class="band hero perf" aria-labelledby="t-hero">
+  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg>
+  <div class="wrap">
+   <div>
+    <h1 id="t-hero">Escriu una vegada. Avisa tothom.</h1>
+    <p class="sub">La Remesa envia per correu els avisos de la teva comunitat o del teu negoci. Escriu-los aquí o connecta-hi la teva web.</p>
+    <div class="accions"><a class="pill groc" href="#registre">Crea un compte</a><a class="pill clar" href="#com">Com funciona</a></div>
+   </div>
+   <div class="obertura" aria-hidden="true">
+    <div class="fons"></div>
+    <svg class="solapa" viewBox="0 0 600 220"><path d="M6 4h588L322 206q-22 16-44 0z"/></svg>
+    <span class="dent surt s1"><svg viewBox="0 0 200 240"><use href="#s-avis"/></svg></span>
+    <span class="dent surt s2"><svg viewBox="0 0 200 240"><use href="#s-hora"/></svg></span>
+    <span class="dent surt s3"><svg viewBox="0 0 200 240"><use href="#s-casa"/></svg></span>
+    <div class="full-carta"><div><b>Dimarts no hi haurà aigua</b><p>Hola veïns,</p><p>De 9 a 12 h tallaran l’aigua per reparar la bomba de l’edifici.</p></div></div>
+    <svg class="davant" viewBox="0 0 600 330"><path class="cos" d="M0 0l278 190q22 16 44 0L600 0v306q0 24-24 24H24q-24 0-24-24z"/><path class="plec" d="M8 322l226-162M592 322L366 160"/></svg>
+   </div>
+  </div>
+ </section>
+
+ <section class="viatge perf" id="com" aria-labelledby="t-com">
+  <div class="quadre"><div class="wrap">
+   <h2 id="t-com">Un correu, tres parades</h2>
+   <p class="sub">Tu només t’ocupes de la primera.</p>
+   <div class="ruta" id="ruta" data-parada="0">
+    <div class="llocs"><svg class="lloc" viewBox="0 0 300 220" aria-hidden="true"><path fill="#1a2aa6" d="M104 178h92l14 30H90z"/><rect x="34" y="22" width="232" height="160" rx="14" fill="#2338d6"/><rect x="48" y="36" width="204" height="132" rx="5" fill="#fff"/><path fill="#ffcb3d" d="M48 36h204v24H48z"/><circle cx="62" cy="48" r="5" fill="#d5301b"/><circle cx="78" cy="48" r="5" fill="#2a0f2e"/><path class="linies" pathLength="100" d="M68 84h110M68 104h146M68 124h84" stroke="#ffb3ad" stroke-width="10"/><rect x="172" y="134" width="64" height="22" rx="11" fill="#d5301b"/></svg><svg class="lloc" viewBox="0 0 300 220" aria-hidden="true"><path fill="#b92512" d="M36 208V92h228v116z"/><path fill="#d5301b" d="M36 208V92h166v116z"/><path fill="#2a0f2e" d="M20 94l130-72 130 72z"/><circle cx="150" cy="68" r="17" fill="#ffcb3d"/><path class="busca" d="M150 68V56" stroke="#2a0f2e" stroke-width="4" stroke-linecap="round"/><path fill="#fff" d="M98 106h104v30H98z"/><text x="150" y="127" text-anchor="middle" font-size="18" font-weight="800" fill="#2a0f2e">La Remesa</text><path class="finestra" d="M56 114h26v34H56zM218 114h26v34h-26z"/><path fill="#2a0f2e" d="M122 152h56v56h-56z"/><path class="porta" fill="#7a2a4e" d="M126 156h48v52h-48z"/><path fill="#ffcb3d" d="M112 146h76v10h-76z"/><path fill="#2a0f2e" d="M20 206h260v8H20z"/></svg><svg class="lloc" viewBox="0 0 300 220" aria-hidden="true"><path fill="#2a0f2e" d="M138 150h26v60h-26z"/><path fill="#f0b21a" d="M196 54c30 0 48 22 48 48v52H150V54z"/><path fill="#ffcb3d" d="M104 54c30 0 48 22 48 48v52H56v-52c0-26 18-48 48-48z"/><path fill="#ffcb3d" d="M104 54h92c-30 0-44 22-44 48z"/><path fill="#2a0f2e" d="M72 96h64v12H72z"/><path class="carteta" fill="#fff" d="M80 72h48v30H80z"/><path fill="#ffcb3d" d="M72 108h64v12H72z"/><path class="bandera" fill="#d5301b" d="M206 98V34h38v24h-26v40z"/><path fill="#2a0f2e" d="M90 206h122v8H90z"/></svg></div>
+    <div class="pista">
+     <i class="ombra" id="ombra"></i><svg class="carter" id="carter" viewBox="0 0 120 80" aria-hidden="true"><path class="vent" d="M2 26h20M-6 42h26M4 58h16" stroke="#d5301b" stroke-width="5" stroke-linecap="round"/><path fill="#ffcb3d" d="M28 10h84a6 6 0 0 1 6 6v54a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6z"/><path fill="#f0b21a" d="M22 72l37-31h22l37 31a6 6 0 0 1-6 4H28a6 6 0 0 1-6-4z"/><path fill="#ffe08a" d="M23 12h94L76 48q-6 5-12 0z"/><path d="M28 10h84a6 6 0 0 1 6 6v54a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6zM23 13l41 35q6 5 12 0l41-35" fill="none" stroke="#2a0f2e" stroke-width="4" stroke-linejoin="round"/><g class="segellat"><circle cx="70" cy="45" r="13" fill="#d5301b" stroke="#2a0f2e" stroke-width="3"/><path d="M64 45l5 5 9-10" fill="none" stroke="#fff" stroke-width="4"/></g></svg>
+    </div>
+    <ol class="passos">
+     <li><h3>Surt de casa teva</h3><p>Escrius el missatge al compte, o la teva web el prepara sola quan passa alguna cosa.</p></li>
+     <li><h3>Passa per La Remesa</h3><p>Comprovem que tot estigui bé, hi posem la teva adreça autoritzada i el signem.</p></li>
+     <li><h3>Truca a la bústia</h3><p>El correu del destinatari decideix si el deixa a l’entrada, a la brossa o si el retorna.</p></li>
+    </ol>
+   </div>
+  </div></div>
+ </section>
+
+ <section class="band usos perf" id="usos" aria-labelledby="t-usos">
+  <div class="wrap">
+   <h2 id="t-usos">Què hi pots enviar?</h2>
+   <p class="sub">Tres exemples.</p>
+   <div class="fila">
+    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><path fill="#ffcb3d" d="M0 0h200v240H0z"/><path fill="#f5b81c" d="M0 176h200v64H0z"/><path fill="#b92512" d="M100 104l68-32v78l-68 36z"/><path fill="#d5301b" d="M100 104L32 72v78l68 36z"/><path fill="#ff7d66" d="M32 72l68-32 68 32-68 32z"/><path fill="#fff" d="M60 59l68 32v26l16-7V84L76 51z"/><g class="fet"><circle cx="52" cy="150" r="27" fill="#2338d6"/><path d="M40 150l9 9 16-18" fill="none" stroke="#fff" stroke-width="7"/></g><text x="16" y="224" font-size="24" font-weight="800" fill="#2a0f2e">Comandes</text></svg></span><h3>Confirmar una comanda</h3><p>El client compra o reserva i rep un correu que diu que tot ha anat bé.</p></article>
+    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><path fill="#ffb3ad" d="M0 0h200v240H0z"/><circle cx="152" cy="48" r="24" fill="#ffcb3d"/><path fill="#f58e86" d="M0 104h44v90H0zM160 88h40v106h-40z"/><path fill="#2338d6" d="M42 56h118v138H42z"/><path fill="#1a2aa6" d="M132 56h28v138h-28z"/><path fill="#2a0f2e" d="M34 46h134v14H34z"/><g fill="#ffcb3d"><path class="llum" d="M56 76h22v26H56z"/><path class="llum c" d="M94 76h22v26H94z"/><path class="llum d" d="M56 116h22v26H56z"/><path class="llum b" d="M94 116h22v26H94z"/></g><path fill="#fff" d="M50 104h34v5H50zM88 104h34v5H88zM50 144h34v5H50zM88 144h34v5H88z"/><path fill="#d5301b" d="M74 158h24v36H74z"/><path fill="#fff" d="M0 194h200v46H0z"/><text x="16" y="225" font-size="24" font-weight="800" fill="#2a0f2e">Comunitats</text></svg></span><h3>Avisar els veïns</h3><p>Obres, talls d’aigua o reunions, sense penjar cap paper a l’ascensor.</p></article>
+    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><path fill="#2338d6" d="M0 0h200v240H0z"/><path fill="#1a2aa6" d="M0 182h200v58H0z"/><g class="rellotge"><path d="M62 176l-14 20M138 176l14 20" stroke="#ffcb3d" stroke-width="12" stroke-linecap="round"/><circle cx="54" cy="56" r="22" fill="#ffcb3d"/><circle cx="146" cy="56" r="22" fill="#ffcb3d"/><circle cx="100" cy="118" r="70" fill="#d5301b"/><circle cx="100" cy="118" r="52" fill="#fff"/><path d="M100 74v8M100 154v8M56 118h8M136 118h8" stroke="#2a0f2e" stroke-width="6"/><path d="M100 118l22 14" stroke="#2a0f2e" stroke-width="8" stroke-linecap="round"/><path class="agulla" d="M100 118V84" stroke="#d5301b" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="118" r="7" fill="#2a0f2e"/></g><text x="16" y="225" font-size="24" font-weight="800" fill="#fff">Recordatoris</text></svg></span><h3>Recordar una cita</h3><p>Un correu el dia abans, perquè ningú no s’oblidi de l’hora ni d’un pagament.</p></article>
+   </div>
+  </div>
+ </section>
+
+ <section class="band" id="prudencia" aria-labelledby="t-pru">
+  <div class="wrap">
+   <h2 id="t-pru">Fet amb prudència</h2>
+   <p class="sub">Un correu enviat no es pot desfer. Per això hi posem quatre proteccions.</p>
+   <div class="quatre">
+    <article class="q1"><svg viewBox="0 0 120 120" aria-hidden="true"><path fill="#ffcb3d" d="M60 8l44 16v32c0 28-18 46-44 56-26-10-44-28-44-56V24z"/><path fill="#f0b21a" d="M60 8l44 16v32c0 28-18 46-44 56z"/><path d="M40 60l14 14 28-30" fill="none" stroke="#2a0f2e" stroke-width="10"/></svg><h3>Ningú no escriu en nom teu</h3><p>Cada compte només pot enviar des de l’adreça que li hem autoritzat.</p></article>
+    <article class="q2"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M36 54V38a24 24 0 0 1 48 0v16" fill="none" stroke="#fff" stroke-width="11"/><path fill="#d5301b" d="M20 52h80v58H20z"/><path fill="#b92512" d="M60 52h40v58H60z"/><circle cx="60" cy="76" r="9" fill="#ffcb3d"/><path fill="#ffcb3d" d="M56 78h8v18h-8z"/></svg><h3>La teva clau no es queda pel camí</h3><p>El navegador no desa la clau API: ni en galetes ni a l’adreça de la pàgina.</p></article>
+    <article class="q3"><svg viewBox="0 0 120 120" aria-hidden="true"><path fill="#2a0f2e" d="M10 88a50 50 0 0 1 100 0z"/><path fill="none" stroke="#fff" stroke-width="7" d="M24 82a36 36 0 0 1 10-24M52 48a36 36 0 0 1 18 0"/><path fill="none" stroke="#d5301b" stroke-width="9" d="M86 58a36 36 0 0 1 10 24"/><path class="agulla-lim" d="M60 86l20-26" stroke="#ffcb3d" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="86" r="9" fill="#ffcb3d"/></svg><h3>Un límit per si alguna cosa falla</h3><p>Si la teva web s’equivoca i envia sense parar, el servei la frena.</p></article>
+    <article class="q4"><svg viewBox="0 0 120 120" aria-hidden="true"><path fill="#fff" d="M8 28h92v64H8z"/><path d="M8 28l46 36 46-36" fill="none" stroke="#2a0f2e" stroke-width="6"/><circle cx="88" cy="82" r="24" fill="#d5301b"/><path d="M77 82l8 8 14-16" fill="none" stroke="#fff" stroke-width="7"/></svg><h3>Signat i protegit</h3><p>Cada correu porta una signatura digital, i la connexió amb nosaltres va xifrada.</p></article>
+   </div>
+  </div>
+ </section>
+
+ <section class="band final" aria-labelledby="t-final">
+  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg>
+  <div class="wrap"><h2 id="t-final">Envia el teu primer correu</h2><div class="accions"><a class="pill groc" href="#registre">Crea un compte</a><a class="pill clar" href="#entra">Ja en tinc un</a></div></div>
+ </section>
+</div>
+
+<section id="v-dev" class="docs" data-vista hidden aria-labelledby="t-dev">
+ <div class="wrap">
+  <h1 id="t-dev">Desenvolupadors</h1>
+  <p class="sub">Connecta la teva web o aplicació perquè els correus surtin sols. Per escriure’ls a mà, <a class="enllac" href="#entra">entra al teu compte</a>.</p>
+  <div class="aclara">
+   <div><h3>Què és l’API?</h3><p>És la manera que té la teva web de demanar a La Remesa que enviï un correu, sense que ningú hagi d’entrar al panell.</p></div>
+   <div><h3>Quan la necessites?</h3><p>Quan vols que un correu surti sol: algú reserva, compra o omple un formulari i rep la confirmació a l’instant.</p></div>
+   <div><h3>Què et cal?</h3><p>Algú que porti la teva web i una clau API: un codi secret, només teu, que demostra que la petició ve de la teva web.</p></div>
+  </div>
+  <h2>Mira com funciona</h2>
+  <p class="sub">La Marta reserva taula al web d’un restaurant. Prem el botó i mira què passa per darrere.</p>
+  <div class="mostra-api">
+   <div class="m1"><h3>1. La Marta reserva</h3><p>Omple el formulari del restaurant, com sempre.</p><dl><dt>Nom</dt><dd>Marta Puig</dd><dt>Correu</dt><dd>marta@exemple.cat</dd><dt>Dia</dt><dd>Divendres, 21 h</dd></dl><button class="pill fosc" type="button" id="reserva">Reserva la taula</button></div>
+   <div class="m2"><h3>2. El web avisa La Remesa</h3><p>Li diu a qui va el correu, l’assumpte i el text.</p><pre id="pet"><i>Prem «Reserva la taula» per veure què s’envia.</i></pre></div>
+   <div class="m3"><h3>3. La Remesa respon</h3><p>El 200 vol dir que l’ha acceptat i el correu ja va de camí.</p><pre id="resp" aria-live="polite"><i>Aquí sortirà la resposta.</i></pre></div>
+  </div>
+  <h2>Posa-ho a la teva web</h2>
+  <p class="sub">Són tres passos. Si no programes, envia aquesta pàgina a qui et porti la web.</p>
+  <ol class="fes">
+   <li><h3>Crea la teva clau API</h3><p id="cal-compte">La trobaràs aquí mateix quan hagis <a class="enllac" href="#entra">iniciat la sessió</a>. Si ja en tens una, <a class="enllac" href="#prova">envia un correu de prova</a>.</p>
+    <div class="clau" id="bloc-clau" hidden><p id="clau-estat"></p><div class="junts"><button class="pill fosc petit" type="button" id="crea-clau">Crea una clau</button><button class="pill clar petit" type="button" id="anulla-clau">Anul·la la clau</button></div><p id="clau-nova" hidden><code id="clau-text"></code>Copia-la ara: per seguretat, no la tornarem a mostrar.</p><p id="clau-avis" role="status"></p></div></li>
+   <li><h3>Desa-la al servidor de la teva web</h3><p>Guarda-la en una variable privada que es digui <code>PROJ2_API_KEY</code>. No la posis mai dins de la pàgina: qualsevol visitant la podria copiar.</p></li>
+   <li><h3>Afegeix aquest codi</h3><p>Va al servidor, just on la teva web rep la reserva o la comanda.</p><p class="exemple"><b>La part groga és només un exemple.</b> Posa-hi el que vulguis: a qui va, l’assumpte i el text del teu correu.</p>
+  <div class="codi">
+   <div class="pest" role="tablist" aria-label="Com ho vols fer?">
+    <button role="tab" id="tab-node" aria-selected="true" aria-controls="pan-node" type="button">Per a la teva web</button>
+    <button role="tab" id="tab-curl" aria-selected="false" aria-controls="pan-curl" tabindex="-1" type="button">Per fer una prova</button>
+    <button class="copia" id="copia" type="button">Copia el codi</button>
+   </div>
+   <div role="tabpanel" id="pan-node" aria-labelledby="tab-node"><p>JavaScript, per a un servidor amb Node.js.</p><pre tabindex="0"><span class="k">const</span> resposta = <span class="k">await</span> fetch(<span class="s">'https://laremesa.es/api/enviar'</span>, {
+  method: <span class="s">'POST'</span>,
+  headers: {
+    Authorization: <span class="s">`Bearer ${process.env.PROJ2_API_KEY}`</span>,
+    <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span>
+  },
+  body: JSON.stringify({
+    <span class="c">// Exemple: canvia-ho pel que vulguis</span>
+<mark>    destinatari: 'marta@exemple.cat',</mark>
+<mark>    assumpte: 'Taula reservada',</mark>
+<mark>    text: 'Marta, t’esperem divendres a les 21 h.'</mark>
+  })
+});
+
+<span class="k">if</span> (resposta.ok) console.log(<span class="s">'Acceptat'</span>);
+<span class="k">else</span> console.log(<span class="s">'No acceptat. Número:'</span>, resposta.status);</pre></div>
+   <div role="tabpanel" id="pan-curl" aria-labelledby="tab-curl" hidden><p>Una ordre per enganxar al terminal de Mac o Linux, amb la clau ja desada. Si funciona, enviarà un correu de veritat.</p><pre tabindex="0">curl https://laremesa.es/api/enviar \
+  -H <span class="s">"Authorization: Bearer $PROJ2_API_KEY"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{</span>
+<mark>    "destinatari": "marta@exemple.cat",</mark>
+<mark>    "assumpte": "Taula reservada",</mark>
+<mark>    "text": "Marta, t’esperem divendres a les 21 h."</mark>
+  <span class="s">}'</span></pre></div>
+  </div></li>
+  </ol>
+  <h2>Si alguna cosa falla</h2>
+  <p class="sub">La Remesa sempre respon amb un número. Aquí tens què vol dir cadascun.</p>
+  <div class="taula"><table><thead><tr><th scope="col">Número</th><th scope="col">Què vol dir</th><th scope="col">Què has de fer</th></tr></thead><tbody id="codis"></tbody></table></div>
+  <h2>Límits inicials</h2>
+  <div class="limits"><div><b>200</b><span>caràcters a l’assumpte</span></div><div><b>100.000</b><span>bytes de text</span></div><div><b>30</b><span>peticions per minut</span></div><div><b>100</b><span>enviaments al dia (UTC)</span></div></div>
+  <p class="recarrec">A partir d’aquests límits hi pot haver recàrrecs.</p>
+  <p class="nota-dev">Cada petició porta un sol destinatari i text pla. El camp <code>remitent</code> és opcional i ha de coincidir amb l’adreça autoritzada. Repetir una petició pot duplicar el correu. <code>GET /api/salut</code> respon si l’API funciona, però no comprova el lliurament.</p>
+ </div>
+</section>
+<section id="v-entra" class="acces" data-vista hidden aria-labelledby="t-entra">
+ <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-carta"/></svg></span>
+  <h1 id="t-entra">Inicia la sessió</h1>
+  <p class="sub">Escriu correus, gestiona els teus grups o connecta la teva web.</p>
+  <form id="form-entra" novalidate>
+   <div class="camp"><label for="e-correu">Correu electrònic</label><input id="e-correu" type="email" autocomplete="username" required><p class="err" id="e-correu-err"></p></div>
+   <div class="camp"><label for="e-clau">Contrasenya</label><input id="e-clau" type="password" autocomplete="current-password" required><p class="err" id="e-clau-err"></p></div>
+   <button class="envia" type="submit">Inicia la sessió</button>
+   <div class="missatge" id="entra-msg" role="status" aria-live="polite"></div>
+  </form>
+  <p class="peu">Encara no tens compte? <a class="enllac" href="#registre">Crea'n un</a></p>
+ </div></div>
+</section>
+<section id="v-registre" class="acces" data-vista hidden aria-labelledby="t-registre">
+ <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-casa"/></svg></span>
+  <h1 id="t-registre">Crea un compte</h1>
+  <p class="sub">Revisarem la sol·licitud i autoritzarem el teu remitent abans del primer enviament.</p>
+  <form id="form-registre" novalidate>
+   <div class="camp"><label for="r-nom">Nom o organització</label><input id="r-nom" autocomplete="organization" required><p class="err" id="r-nom-err"></p></div>
+   <div class="camp"><label for="r-correu">Correu electrònic</label><input id="r-correu" type="email" autocomplete="email" required><p class="err" id="r-correu-err"></p></div>
+   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda"><p class="ajuda" id="r-us-ajuda">Ens ajuda a revisar l'alta.</p><p class="err" id="r-us-err"></p></div>
+   <div class="camp"><label for="r-clau">Contrasenya</label><input id="r-clau" type="password" autocomplete="new-password" required aria-describedby="r-clau-ajuda"><p class="ajuda" id="r-clau-ajuda">Com a mínim 12 caràcters.</p><p class="err" id="r-clau-err"></p></div>
+   <button class="envia" type="submit">Envia la sol·licitud</button>
+   <div class="missatge" id="registre-msg" role="status" aria-live="polite"></div>
+  </form>
+  <p class="peu">Ja tens compte? <a class="enllac" href="#entra">Inicia la sessió</a></p>
+ </div></div>
+</section>
+<section id="v-panell" class="panell" data-vista hidden aria-labelledby="t-panell">
+ <div class="wrap">
+  <h1 id="t-panell">Escriu un correu</h1>
+  <div class="panell-g">
+   <form id="send-form" autocomplete="off" novalidate>
+    <p class="de-fix"><span>Surt des de</span><b id="remitent"></b></p>
+    <div class="camp" id="camp-clau" hidden><label for="api-key">Clau API</label><input id="api-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="key-help api-key-err"><p class="ajuda" id="key-help">S’utilitza només per a aquest enviament. No es desa al navegador.</p><p class="err" id="api-key-err"></p></div>
+    <div class="camp" id="camp-qui"><label for="a-qui">Per a qui és?</label><select id="a-qui"></select><p class="ajuda" id="a-qui-info"></p></div>
+    <div class="camp" id="camp-to"><label for="to">Adreça de correu</label><input id="to" name="destinatari" type="email" maxlength="254" placeholder="persona@exemple.cat" spellcheck="false" autocapitalize="none" aria-describedby="to-err"><p class="err" id="to-err"></p></div>
+    <div class="camp"><div class="cap"><label for="subject">Assumpte</label><span class="compta" id="subject-n"></span></div><input id="subject" name="assumpte" maxlength="200" placeholder="Dimarts no hi haurà aigua" aria-describedby="subject-err"><p class="err" id="subject-err"></p></div>
+    <div class="camp"><div class="cap"><label for="text">Missatge</label><span class="compta" id="text-n"></span></div><textarea id="text" name="text" maxlength="25000" placeholder="Escriu el teu avís…" aria-describedby="text-err text-ajuda"></textarea><p class="ajuda" id="text-ajuda"><button class="textual" type="button" id="posa-nom">Insereix el nom</button> i cadascú rebrà el correu amb el seu.</p><p class="err" id="text-err"></p></div>
+    <button class="envia" type="submit" id="enviar">Envia el correu</button>
+    <div class="missatge" id="status" role="status" aria-live="polite" tabindex="-1"></div>
+   </form>
+   <div class="previa">
+    <p>Així el rebran</p>
+    <article class="sobre" aria-label="Vista prèvia del correu"><div>
+     <svg class="mata" id="mata" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="50"/><circle cx="55" cy="55" r="38"/><path d="M4 46h100M4 66h100"/><text x="55" y="60" id="mata-t">ESBORRANY</text></svg>
+     <dl class="cap-correu"><dt>De</dt><dd id="p-de"></dd><dt>Per a</dt><dd id="p-per"></dd></dl>
+     <h2 id="p-assumpte"></h2><div id="p-text"></div>
+    </div></article>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="v-gent" class="panell" data-vista hidden aria-labelledby="t-gent">
+ <div class="wrap">
+  <h1 id="t-gent">Contactes i grups</h1>
+  <div class="gent">
+   <div class="grups">
+    <ul id="grups" aria-label="Grups"></ul>
+    <form id="nou-grup" novalidate><label for="g-nom">Crea un grup</label><div class="junts"><input id="g-nom" maxlength="60" placeholder="Comunitat del carrer Nou" aria-describedby="g-nom-err"><button class="pill fosc petit" type="submit">Crea’l</button></div><p class="err" id="g-nom-err"></p></form>
+   </div>
+   <div class="full">
+    <div class="full-cap"><div><h2 id="grup-nom"></h2><p class="ajuda" id="grup-n"></p></div>
+     <div class="junts" id="grup-accions"><button class="pill fosc petit" type="button" id="escriu-grup">Escriu al grup</button><button class="pill clar petit" type="button" id="reanomena">Canvia el nom</button><button class="pill clar petit" type="button" id="esborra-grup">Esborra el grup</button></div></div>
+    <form id="f-reanomena" class="junts" hidden><input id="nou-nom" maxlength="60" aria-label="Nom nou del grup"><button class="pill fosc petit" type="submit">Desa</button></form>
+    <form id="afegeix" novalidate><label for="llista">Afegeix persones</label><p class="ajuda" id="llista-ajuda">Una per línia. Pots posar només el correu, o el nom i el correu separats per una coma.</p><textarea id="llista" rows="3" placeholder="Marta Puig, marta@exemple.cat&#10;joan@exemple.cat" aria-describedby="llista-ajuda llista-err"></textarea><p class="err" id="llista-err"></p><button class="pill fosc petit" type="submit">Afegeix</button></form>
+    <div class="avisgent" id="avis-gent" role="status"></div>
+    <div class="lot" id="lot" hidden><span id="lot-n"></span><select id="lot-grup" aria-label="Grup de destí"></select><button class="pill fosc petit" type="button" id="lot-posa">Posa’ls al grup</button><button class="pill clar petit" type="button" id="lot-treu"></button></div>
+    <ul class="persones" id="persones"></ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+</main>
+<dialog id="confirma" aria-labelledby="t-confirma"><h2 id="t-confirma"></h2><p id="confirma-text"></p><form method="dialog" class="accions"><button class="pill fosc" value="si" id="confirma-si"></button><button class="pill clar" value="no" autofocus>Cancel·la</button></form></dialog>
+<footer><div class="wrap"><span>© 2026 La Remesa</span></div></footer>
+</body>
+</html>
