@@ -18,6 +18,16 @@ export function correuOk(v) {
     domini.split('.').every(x => /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(x));
 }
 
+// Diu què falla exactament: no és el mateix deixar-lo buit que escriure'l malament.
+export function errorCorreu(v) {
+  if (!v) return 'Escriu un correu electrònic.';
+  if (correuOk(v)) return '';
+  if (/[\s,;]/.test(v)) return 'Aquest correu no és vàlid: escriu una sola adreça, sense espais ni comes.';
+  if (!v.includes('@')) return 'Aquest correu no és vàlid: hi falta l’arrova (@).';
+  if (!v.split('@').pop().includes('.')) return 'Aquest correu no és vàlid: hi falta el final, com .cat o .com.';
+  return 'Aquest correu no és vàlid. Ha de ser com persona@exemple.cat.';
+}
+
 export function error(el, msg) {
   $('#' + el.id + '-err').textContent = msg;
   el.setAttribute('aria-invalid', String(!!msg));
@@ -28,6 +38,10 @@ export function comprova(regles) {
   const dolent = regles.map(([el, regla]) => error(el, regla(el.value.trim()))).indexOf(false);
   if (dolent >= 0) regles[dolent][0].focus();
   return dolent < 0;
+}
+// Un cop marcat l'error, es torna a mirar mentre s'escriu: així desapareix quan ja està bé.
+export function revisaEnEscriure(regles) {
+  for (const [el, regla] of regles) el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') error(el, regla(el.value.trim())); });
 }
 export function avisa(caixa, kind, titol, text) {
   caixa.dataset.kind = kind;

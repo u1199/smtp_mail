@@ -1,5 +1,5 @@
 // Contactes i grups. Es treballa en memòria i cada canvi es desa al compte.
-import { $, api, compta, comprova, correuOk, crea, error } from './eines.js';
+import { $, api, compta, comprova, correuOk, crea, error, errorCorreu } from './eines.js';
 
 export const gent = [], grups = [];
 export const grup = id => grups.find(g => g.id === id);
@@ -76,7 +76,7 @@ function formulari(p) {
   f.addEventListener('submit', e => {
     e.preventDefault();
     const nou = correu.value.trim();
-    if (!correuOk(nou)) { err.textContent = 'Aquest correu no és correcte.'; return; }
+    if (errorCorreu(nou)) { err.textContent = errorCorreu(nou); return; }
     if (gent.some(x => x !== p && x.correu.toLowerCase() === nou.toLowerCase())) { err.textContent = 'Ja hi ha un contacte amb aquest correu.'; return; }
     p.nom = nom.value.trim(); p.correu = nou;
     canviat('Canvis desats.');
@@ -141,17 +141,19 @@ $('#escriu-grup').addEventListener('click', () => dispatchEvent(new CustomEvent(
 $('#afegeix').addEventListener('submit', e => {
   e.preventDefault();
   const c = $('#llista'), dolentes = [];
+  let repetides = 0, motiu = '';
   const linies = c.value.split('\n').map(l => l.trim()).filter(Boolean);
   if (!linies.length) { error(c, 'Escriu almenys un correu.'); c.focus(); return; }
   for (const linia of linies) {
     const coma = linia.lastIndexOf(','), correu = linia.slice(coma + 1).trim(), nom = coma < 0 ? '' : linia.slice(0, coma).trim();
-    if (!correuOk(correu) || nom.length > 80) { dolentes.push(linia); continue; }
+    if (!correuOk(correu) || nom.length > 80) { dolentes.push(linia); motiu = errorCorreu(correu) || 'El nom és massa llarg: hi caben 80 caràcters.'; continue; }
     let p = gent.find(x => x.correu.toLowerCase() === correu.toLowerCase());
+    if (p && (actual === 'tots' || grup(actual).qui.has(p.id))) { repetides++; continue; }
     if (!p) { p = { id: nouId(), nom, correu }; gent.push(p); }
     if (actual !== 'tots') grup(actual).qui.add(p.id);
   }
   c.value = dolentes.join('\n');
-  error(c, dolentes.length ? 'Revisa aquestes línies: el nom és massa llarg o el correu no és correcte.' : '');
-  const n = linies.length - dolentes.length;
-  if (n) canviat(compta(n, 'persona afegida', 'persones afegides') + '.');
+  error(c, dolentes.length > 1 ? `Hi ha ${dolentes.length} línies que no són vàlides. Són les que han quedat aquí: corregeix-les i torna-les a afegir.` : motiu);
+  const n = linies.length - dolentes.length - repetides, jaHiEren = repetides ? ` ${compta(repetides, 'ja hi era', 'ja hi eren')}.` : '';
+  if (n) canviat(compta(n, 'persona afegida', 'persones afegides') + '.' + jaHiEren); else diu(jaHiEren.trim());
 });

@@ -43,7 +43,7 @@
     <span class="dent surt s2"><svg viewBox="0 0 200 240"><use href="#s-hora"/></svg></span>
     <span class="dent surt s3"><svg viewBox="0 0 200 240"><use href="#s-casa"/></svg></span>
     <div class="full-carta"><div><b>Dimarts no hi haurà aigua</b><p>Hola veïns,</p><p>De 9 a 12 h tallaran l’aigua per reparar la bomba de l’edifici.</p></div></div>
-    <svg class="davant" viewBox="0 0 600 330"><path class="cos" d="M0 0l278 190q22 16 44 0L600 0v306q0 24-24 24H24q-24 0-24-24z"/><path class="plec" d="M8 322l226-162M592 322L366 160"/></svg>
+    <svg class="davant" viewBox="0 0 600 330"><path class="cos" d="M0 0l278 128q22 10 44 0L600 0v306q0 24-24 24H24q-24 0-24-24z"/><path class="plec" d="M8 322l226-214M592 322L366 108"/></svg>
    </div>
   </div>
  </section>
@@ -58,9 +58,9 @@
      <i class="ombra" id="ombra"></i><svg class="carter" id="carter" viewBox="0 0 120 80" aria-hidden="true"><path class="vent" d="M2 26h20M-6 42h26M4 58h16" stroke="#d5301b" stroke-width="5" stroke-linecap="round"/><path fill="#ffcb3d" d="M28 10h84a6 6 0 0 1 6 6v54a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6z"/><path fill="#f0b21a" d="M22 72l37-31h22l37 31a6 6 0 0 1-6 4H28a6 6 0 0 1-6-4z"/><path fill="#ffe08a" d="M23 12h94L76 48q-6 5-12 0z"/><path d="M28 10h84a6 6 0 0 1 6 6v54a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6zM23 13l41 35q6 5 12 0l41-35" fill="none" stroke="#2a0f2e" stroke-width="4" stroke-linejoin="round"/><g class="segellat"><circle cx="70" cy="45" r="13" fill="#d5301b" stroke="#2a0f2e" stroke-width="3"/><path d="M64 45l5 5 9-10" fill="none" stroke="#fff" stroke-width="4"/></g></svg>
     </div>
     <ol class="passos">
-     <li><h3>Surt de casa teva</h3><p>Escrius el missatge al compte, o la teva web el prepara sola quan passa alguna cosa.</p></li>
+     <li><h3>Escrius el missatge</h3><p>Ho fas des del teu compte, o la teva web el prepara sola quan passa alguna cosa.</p></li>
      <li><h3>Passa per La Remesa</h3><p>Comprovem que tot estigui bé, hi posem la teva adreça autoritzada i el signem.</p></li>
-     <li><h3>Truca a la bústia</h3><p>El correu del destinatari decideix si el deixa a l’entrada, a la brossa o si el retorna.</p></li>
+     <li><h3>Va cap a la bústia</h3><p>El servei de correu de qui el rep decideix si el deixa a l’entrada, a la brossa o si el retorna.</p></li>
     </ol>
    </div>
   </div></div>
@@ -163,11 +163,12 @@
 </section>
 <section id="v-entra" class="acces" data-vista hidden aria-labelledby="t-entra">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-carta"/></svg></span>
+  <a class="enllac torna" href="#inici">← Torna a l’inici</a>
   <h1 id="t-entra">Inicia la sessió</h1>
   <p class="sub">Escriu correus, gestiona els teus grups o connecta la teva web.</p>
   <form id="form-entra" novalidate>
-   <div class="camp"><label for="e-correu">Correu electrònic</label><input id="e-correu" type="email" autocomplete="username" required><p class="err" id="e-correu-err"></p></div>
-   <div class="camp"><label for="e-clau">Contrasenya</label><input id="e-clau" type="password" autocomplete="current-password" required><p class="err" id="e-clau-err"></p></div>
+   <div class="camp"><label for="e-correu">Correu electrònic</label><input id="e-correu" type="email" autocomplete="username" required aria-describedby="e-correu-err"><p class="err" id="e-correu-err"></p></div>
+   <div class="camp"><label for="e-clau">Contrasenya</label><input id="e-clau" type="password" autocomplete="current-password" required aria-describedby="e-clau-err"><p class="err" id="e-clau-err"></p></div>
    <button class="envia" type="submit">Inicia la sessió</button>
    <div class="missatge" id="entra-msg" role="status" aria-live="polite"></div>
   </form>
@@ -176,13 +177,14 @@
 </section>
 <section id="v-registre" class="acces" data-vista hidden aria-labelledby="t-registre">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-casa"/></svg></span>
+  <a class="enllac torna" href="#inici">← Torna a l’inici</a>
   <h1 id="t-registre">Crea un compte</h1>
   <p class="sub">Revisarem la sol·licitud i autoritzarem el teu remitent abans del primer enviament.</p>
   <form id="form-registre" novalidate>
-   <div class="camp"><label for="r-nom">Nom o organització</label><input id="r-nom" autocomplete="organization" required><p class="err" id="r-nom-err"></p></div>
-   <div class="camp"><label for="r-correu">Correu electrònic</label><input id="r-correu" type="email" autocomplete="email" required><p class="err" id="r-correu-err"></p></div>
-   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda"><p class="ajuda" id="r-us-ajuda">Ens ajuda a revisar l'alta.</p><p class="err" id="r-us-err"></p></div>
-   <div class="camp"><label for="r-clau">Contrasenya</label><input id="r-clau" type="password" autocomplete="new-password" required aria-describedby="r-clau-ajuda"><p class="ajuda" id="r-clau-ajuda">Com a mínim 12 caràcters.</p><p class="err" id="r-clau-err"></p></div>
+   <div class="camp"><label for="r-nom">Nom o organització</label><input id="r-nom" autocomplete="organization" required aria-describedby="r-nom-err"><p class="err" id="r-nom-err"></p></div>
+   <div class="camp"><label for="r-correu">Correu electrònic</label><input id="r-correu" type="email" autocomplete="email" required aria-describedby="r-correu-err"><p class="err" id="r-correu-err"></p></div>
+   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda r-us-err"><p class="ajuda" id="r-us-ajuda">Ens ajuda a revisar l'alta.</p><p class="err" id="r-us-err"></p></div>
+   <div class="camp"><label for="r-clau">Contrasenya</label><input id="r-clau" type="password" autocomplete="new-password" required aria-describedby="r-clau-ajuda r-clau-err"><p class="ajuda" id="r-clau-ajuda">Com a mínim 12 caràcters.</p><p class="err" id="r-clau-err"></p></div>
    <button class="envia" type="submit">Envia la sol·licitud</button>
    <div class="missatge" id="registre-msg" role="status" aria-live="polite"></div>
   </form>
@@ -191,6 +193,7 @@
 </section>
 <section id="v-panell" class="panell" data-vista hidden aria-labelledby="t-panell">
  <div class="wrap">
+  <a class="enllac torna" id="torna-dev" href="#dev">← Torna a Desenvolupadors</a>
   <h1 id="t-panell">Escriu un correu</h1>
   <div class="panell-g">
    <form id="send-form" autocomplete="off" novalidate>

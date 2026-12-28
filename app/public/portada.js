@@ -4,35 +4,38 @@ import { $, crea, espera } from './eines.js';
 const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* El sobre avança amb el desplaçament de la pàgina */
-const ruta = $('#ruta'), carter = $('#carter'), passos = [...document.querySelectorAll('.passos li')];
+const ruta = $('#ruta'), carter = $('#carter'), passos = [...document.querySelectorAll('.passos li')], llocs = [...document.querySelectorAll('.lloc')];
 let pos = 0, bucle = 0, abans = 0;
 
 function posaSobre(v, gir) {
   const salt = Math.abs(Math.sin(v % 50 / 50 * Math.PI * 2)) * 26;
-  const x = 16.6 + v * .668, aixafa = Math.abs(gir) > 1 ? 1 - Math.max(0, 6 - salt) * .02 : 1;
-  carter.style.transform = `translate(${x}cqw, ${-salt}px) rotate(${gir}deg) scale(${2 - aixafa}, ${aixafa})`;
-  $('#ombra').style.transform = `translateX(${x}cqw) scale(${1 - salt / 60})`;
+  // Es mesura el centre de cada dibuix perquè el sobre hi quedi just a sota a qualsevol pantalla.
+  const esq = ruta.getBoundingClientRect().left;
+  const [a, b, c] = llocs.map(l => { const r = l.getBoundingClientRect(); return r.left + r.width / 2 - esq; });
+  const x = v < 50 ? a + (b - a) * v / 50 : b + (c - b) * (v - 50) / 50;
+  const aixafa = Math.abs(gir) > 1 ? 1 - Math.max(0, 6 - salt) * .02 : 1;
+  carter.style.transform = `translate(calc(${x}px - 58.33%), ${-salt}px) rotate(${gir}deg) scale(${2 - aixafa}, ${aixafa})`;
+  $('#ombra').style.transform = `translateX(calc(${x}px - 50%)) scale(${1 - salt / 60})`;
   carter.classList.toggle('corre', gir > 3);
   carter.classList.toggle('te', v >= 49);
   const p = v <= 6 ? 0 : v < 43 ? 1 : v <= 57 ? 2 : v < 94 ? 3 : 4;
   ruta.dataset.parada = p % 2 ? '' : p / 2;
   passos.forEach((li, i) => li.classList.toggle('ara', i * 2 === p));
 }
-// De 0 a 100 segons on som. Cada parada té una estona de repòs i l'última arriba quan la bústia encara es veu.
+// Sempre és una de les tres parades: així, quan deixes de baixar, el sobre queda centrat. L'última arriba quan la bústia encara es veu.
 function objectiu() {
   if (quiet.matches) return 100;
   const y = $('.pista').getBoundingClientRect().bottom, inici = innerHeight * .97;
   const final = Math.min(innerHeight * .64, Math.max(innerHeight * .46, 68 + $('.llocs').offsetHeight * 1.05 + $('.pista').offsetHeight));
   const entre = x => Math.max(0, Math.min(1, x));
   const q = entre((inici - y) / (inici - final));
-  const tram = (a, b) => { const x = entre((q - a) / (b - a)); return x * x * (3 - 2 * x) * 50; };
-  return tram(.06, .46) + tram(.54, .96);
+  return q < .34 ? 0 : q < .7 ? 50 : 100;
 }
 function mou(ara) {
   const dt = Math.min(100, abans ? ara - abans : 16), d = objectiu() - pos;
   abans = ara;
   if (Math.abs(d) < .1) { pos += d; posaSobre(pos, 0); bucle = abans = 0; return; }
-  const pas = quiet.matches ? d : d * (1 - Math.exp(-dt / 60));
+  const pas = quiet.matches ? d : d * (1 - Math.exp(-dt / 170));
   pos += pas;
   posaSobre(pos, Math.max(-14, Math.min(14, pas / dt * 90)));
   bucle = requestAnimationFrame(mou);
