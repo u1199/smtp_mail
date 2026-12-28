@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>La Remesa · Avisos per correu</title>
+<title>La Remesa</title>
+<link rel="icon" href="/icona.svg" type="image/svg+xml">
 <meta name="description" content="Envia per correu els avisos de la teva comunitat o del teu negoci, a mà o des de la teva web.">
+<script src="/arrencada.js"></script>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/portal.js"></script>
 </head>
@@ -15,7 +17,7 @@
  <nav aria-label="Principal" id="nav-sec"><a href="#com">Com funciona</a><a href="#usos">Què hi pots enviar</a><a href="#dev">Desenvolupadors</a><a class="petita" href="#entra">Inicia la sessió</a><a class="petita" href="#registre">Crea un compte</a></nav>
  <div class="compte" id="nav-fora"><a class="pill clar petit" href="#entra">Inicia la sessió</a><a class="pill groc petit" href="#registre">Crea un compte</a></div>
  <button class="pill clar petit" id="obre-menu" type="button" aria-expanded="false" aria-controls="nav-sec">Menú</button>
- <div class="compte" id="nav-dins" hidden><button class="pill clar petit" id="surt" type="button">Surt</button></div>
+ <div class="compte" id="nav-dins" hidden><span class="qui" id="salutacio"></span><button class="pill clar petit" id="surt" type="button">Surt</button></div>
 </div></header>
 <nav id="menu-compte" aria-label="El teu compte" hidden><div class="wrap"><a href="#panell">Escriu</a><a href="#gent">Contactes i grups</a><a href="#dev">API</a></div></nav>
 <main id="contingut">
@@ -182,9 +184,9 @@
   <h1 id="t-registre">Crea un compte</h1>
   <p class="sub">T’enviarem un enllaç per activar-lo i ja podràs escriure.</p>
   <form id="form-registre" novalidate>
-   <div class="camp"><label for="r-nom">Nom o organització</label><input id="r-nom" autocomplete="organization" required aria-describedby="r-nom-err"><p class="err" id="r-nom-err"></p></div>
+   <div class="camp"><label for="r-nom">Nom i cognoms</label><input id="r-nom" autocomplete="name" placeholder="Marta Puig Serra" required aria-describedby="r-nom-err"><p class="err" id="r-nom-err"></p></div>
    <div class="camp"><label for="r-correu">Correu electrònic</label><input id="r-correu" type="email" autocomplete="email" required aria-describedby="r-correu-err"><p class="err" id="r-correu-err"></p></div>
-   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda r-us-err"><p class="ajuda" id="r-us-ajuda">Ens ajuda a saber per a què serveix La Remesa.</p><p class="err" id="r-us-err"></p></div>
+   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda r-us-err"><p class="ajuda" id="r-us-ajuda">Si és per a una organització, digues també quina.</p><p class="err" id="r-us-err"></p></div>
    <div class="camp"><label for="r-clau">Contrasenya</label><input id="r-clau" type="password" autocomplete="new-password" required aria-describedby="r-clau-ajuda r-clau-err"><p class="ajuda" id="r-clau-ajuda">Com a mínim 12 caràcters.</p><p class="err" id="r-clau-err"></p></div>
    <button class="envia" type="submit">Crea el compte</button>
    <div class="missatge" id="registre-msg" role="status" aria-live="polite"></div>

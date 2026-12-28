@@ -40,7 +40,8 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 @keyframes l-obre{25%,70%{transform:scaleY(-.75)}}@keyframes l-surt{35%,65%{transform:translateY(-10px)}}
 .marca:is(:hover,:focus-visible) svg{transform:translateY(5px) rotate(-6deg) scale(1.04)}.marca:is(:hover,:focus-visible) .l-solapa{transform:scaleY(-.75)}.marca:is(:hover,:focus-visible) .l-carta{transform:translateY(-10px)}
 #nav-sec{display:flex;margin-inline-start:auto}#nav-sec a{text-decoration:none;font-size:15px;font-weight:550;padding:11px 14px;border-radius:999px}#nav-sec a:hover{background:var(--red2)}
-.compte{display:flex;gap:8px;align-items:center}#nav-dins{margin-inline-start:auto}.qui{font-size:15px}
+.compte{display:flex;gap:8px;align-items:center}#nav-dins{margin-inline-start:auto}.qui{font-size:15px;font-weight:600;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carregant header .wrap>:not(.marca),.carregant-vista main,.carregant-vista footer{visibility:hidden}.carregant-vista body{background:var(--rosa)}
 
 /* ---- portada ---- */
 .hero{background:var(--red);color:#fff;overflow:hidden;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(80px,9vw,120px)}
@@ -53,20 +54,20 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 @keyframes entra{from{transform:translateY(28px);opacity:0}}
 .obertura{position:relative;aspect-ratio:600/506;width:100%;max-width:600px;margin-inline:auto}
 .obertura>*{position:absolute}
-.fons{inset:35% 0 0;background:#b57c00;border-radius:4px 4px 24px 24px;animation:arriba .7s var(--surt) both}
-.davant{left:0;bottom:0;width:100%;z-index:4;animation:arriba .7s var(--surt) both}.davant .cos{fill:var(--groc)}.davant .plec{fill:none;stroke:#d99b0c;stroke-width:4}
-.solapa{left:0;top:35%;width:100%;transform-origin:50% 0;transform:scaleY(-.68);z-index:1;animation:arriba .7s var(--surt) both,solapa .8s 1s both}.solapa path{fill:#f0b21a;stroke:#d99b0c;stroke-width:4}
+.fons{inset:35% 0 0;background:#b57c00;border-radius:4px 4px 24px 24px;animation:arriba .45s var(--surt) both}
+.davant{left:0;bottom:0;width:100%;z-index:4;animation:arriba .45s var(--surt) both}.davant .cos{fill:var(--groc)}.davant .plec{fill:none;stroke:#d99b0c;stroke-width:4}
+.solapa{left:0;top:35%;width:100%;transform-origin:50% 0;transform:scaleY(-.68);z-index:1;animation:arriba .45s var(--surt) both,solapa .5s .35s both}.solapa path{fill:#f0b21a;stroke:#d99b0c;stroke-width:4}
 @keyframes arriba{from{translate:0 60px;opacity:0}}
 /* el sobre arriba tancat, s'obre la solapa i només llavors surten la carta i els segells */
 @keyframes solapa{0%{transform:scaleY(1);z-index:5;animation-timing-function:ease-in}55%{transform:scaleY(0);z-index:5}56%{transform:scaleY(0);z-index:1;animation-timing-function:ease-out}100%{transform:scaleY(-.68);z-index:1}}
-.full-carta{left:12%;width:76%;top:9%;height:66%;z-index:3;padding:11px;border-radius:6px;background:repeating-linear-gradient(-45deg,#d5301b 0 13px,#fff 13px 26px,#2338d6 26px 39px,#fff 39px 52px);transform:rotate(-2deg);animation:puja 1s 1.6s var(--surt) both}
+.full-carta{left:12%;width:76%;top:9%;height:66%;z-index:3;padding:11px;border-radius:6px;background:repeating-linear-gradient(-45deg,#d5301b 0 13px,#fff 13px 26px,#2338d6 26px 39px,#fff 39px 52px);transform:rotate(-2deg);animation:puja .7s .68s var(--surt) both}
 .full-carta>div{background:#fff;color:#2a0f2e;height:100%;border-radius:2px;padding:clamp(16px,2vw,26px);font-size:clamp(14px,1.35vw,18px);line-height:1.45}
 .full-carta b{display:block;font-size:clamp(21px,2.3vw,31px);line-height:1.08;letter-spacing:-.03em;font-weight:800;margin-bottom:12px}.full-carta p+p{margin-top:6px}
 @keyframes puja{from{transform:translateY(85%);clip-path:inset(0 -5% 60%);visibility:hidden}to{clip-path:inset(0 -5% -5%)}}
 .surt{width:22%;z-index:2;padding:9px!important;--p:5px}
-.s1{left:-3%;top:11%;transform:rotate(-16deg);animation:salta .8s 2s var(--rebot) both}
-.s2{right:-3%;top:9%;transform:rotate(13deg);animation:salta .8s 2.12s var(--rebot) both}
-.s3{right:15%;top:-4%;transform:rotate(5deg);z-index:1;animation:salta .8s 2.24s var(--rebot) both}
+.s1{left:-3%;top:11%;transform:rotate(-16deg);animation:salta .6s .9s var(--rebot) both}
+.s2{right:-3%;top:9%;transform:rotate(13deg);animation:salta .6s .97s var(--rebot) both}
+.s3{right:15%;top:-4%;transform:rotate(5deg);z-index:1;animation:salta .6s 1.04s var(--rebot) both}
 @keyframes salta{from{transform:translateY(150%) scale(.5);visibility:hidden}}
 
 /* ---- segells ---- */
@@ -199,7 +200,7 @@ td:first-child{font-weight:800;font-size:19px;width:4em}.c2{color:var(--ok)}.c4{
 }
 @media (max-width:1000px){.fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 40px}.fila .dent{max-width:260px}}
 @media (max-width:680px){
- body{font-size:16px}.qui{display:none}
+ body{font-size:16px}
  .full-carta{padding:8px}.surt{padding:6px!important;--p:3.5px}
  .quatre{grid-template-columns:minmax(0,1fr)}.quatre article{min-height:270px}
  .passos p{font-size:15px;line-height:1.45}.passos h3{font-size:19px}

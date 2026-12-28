@@ -30,6 +30,7 @@ function encamina() {
 }
 function capcalera() {
   const dins = !!compte;
+  $('#salutacio').textContent = dins ? 'Hola, ' + compte.nom.split(' ')[0] : '';
   $('#nav-fora').hidden = $('#nav-sec').hidden = $('#obre-menu').hidden = $('#cal-compte').hidden = dins;
   $('#nav-dins').hidden = $('#menu-compte').hidden = $('#bloc-clau').hidden = !dins;
 }
@@ -55,7 +56,7 @@ function tancaSessio() { compte = null; agenda.buida(); }
 
 const REGLES_ENTRA = [[$('#e-correu'), errorCorreu], [$('#e-clau'), v => v ? '' : 'Escriu la contrasenya.']];
 const REGLES_REGISTRE = [
-  [$('#r-nom'), v => !v ? 'Escriu el teu nom o el de l’organització.' : v.length > 120 ? 'El nom és massa llarg: hi caben 120 caràcters.' : ''],
+  [$('#r-nom'), v => !v ? 'Escriu el teu nom i cognoms.' : !/\S\s+\S/.test(v) ? 'Falta el cognom: escriu el nom i els cognoms.' : v.length > 120 ? 'El nom és massa llarg: hi caben 120 caràcters.' : ''],
   [$('#r-correu'), errorCorreu],
   [$('#r-us'), v => !v ? 'Explica breument què enviaràs.' : v.length > 300 ? 'El text és massa llarg: hi caben 300 caràcters.' : ''],
   [$('#r-clau'), v => !v ? 'Escriu una contrasenya.' : v.length < 12 ? `La contrasenya és massa curta: en té ${v.length} i n’ha de tenir 12 o més.` : v.length > 200 ? 'La contrasenya és massa llarga: hi caben 200 caràcters.' : '']
@@ -304,9 +305,12 @@ $('#anulla-clau').addEventListener('click', async e => {
 });
 
 /* ---------- inici ---------- */
-if (!PRIVADES.includes(location.hash.slice(1))) encamina();
+// La portada i la guia es veuen de seguida. La resta espera a saber si hi ha sessió (vegeu arrencada.js).
+const arrel = document.documentElement.classList, espera = arrel.contains('carregant-vista') && location.hash !== '#dev';
+if (!espera) { arrel.remove('carregant-vista'); encamina(); }
 try {
   const r = await api('GET', '');
   if (r.compte) await obreSessio(r.compte);
 } catch { /* sense connexió es mostra la web pública */ }
-if (compte || PRIVADES.includes(location.hash.slice(1))) encamina();
+arrel.remove('carregant', 'carregant-vista');
+if (compte || espera) encamina();
