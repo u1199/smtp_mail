@@ -14,7 +14,7 @@ async function fixture(t, options = {}) {
   await migrate(filename);
   const db = openDb(filename), sent = [];
   const transport = options.transport || { async sendMail(mail) { sent.push(mail); return { accepted: [mail.to] }; } };
-  const app = createApp({ db, transport, requestLimit: 1000, ...options });
+  const app = createApp({ db, transport, requestLimit: 1000, portal: 'https://portal.example.test', remitent: 'avisos@example.test', ...options });
   const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(async () => { app.locals.dispose(); await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -27,7 +27,9 @@ async function fixture(t, options = {}) {
   const entra = async (correu = CORREU, contrasenya = CONTRASENYA) => { const r = await crida('POST', '/sessio', { correu, contrasenya }); return { ...r, sessio: r.galeta?.split(';')[0] }; };
   const alta = async (correu = CORREU, client = 'nou', remitent = 'avisos@example.test') => { await registra(correu); assert.equal(revisa(['aprova', correu, client, remitent]).status, 0); return (await entra(correu)).sessio; };
   const api = clau => fetch(base + '/api/enviar', { method: 'POST', headers: { Authorization: 'Bearer ' + clau, 'Content-Type': 'application/json' }, body: JSON.stringify({ destinatari: 'b@example.test', assumpte: 'Prova', text: 'Local' }) });
-  return { db, base, sent, crida, revisa, registra, entra, alta, api };
+  const enllac = () => /#confirma-([\w-]{43})/.exec(sent.findLast(m => /Confirma/.test(m.subject)).text)[1];
+  const correus = () => sent.filter(m => !/Confirma/.test(m.subject));
+  return { enllac, correus, db, base, sent, crida, revisa, registra, entra, alta, api };
 }
 test('comptes: registre pendent, revisió de l’operador i inici de sessió', async t => {
   const f = await fixture(t);
@@ -63,14 +65,14 @@ test('comptes: la clau API creada funciona, es pot anul·lar i el portal continu
   const f = await fixture(t), sessio = await f.alta();
   const { clau } = (await f.crida('POST', '/clau', {}, sessio)).cos;
   assert.match(clau, /^proj2_[A-Za-z0-9_-]{43}$/);
-  assert.equal(f.db.prepare('SELECT api_key_hash FROM clients').get().api_key_hash, keyHash(clau));
+  assert.equal(f.db.prepare("SELECT api_key_hash FROM clients WHERE usuari='nou'").get().api_key_hash, keyHash(clau));
   assert.equal((await f.api(clau)).status, 200);
   assert.equal((await f.crida('GET', '/', {}, sessio)).cos.compte.clau, true);
   assert.equal((await f.crida('DELETE', '/clau', {}, sessio)).status, 200);
   assert.equal((await f.api(clau)).status, 401);
   assert.equal((await f.crida('POST', '/enviar', { destinatari: 'b@example.test', assumpte: 'Prova', text: 'Local' }, sessio)).cos.codi, 'acceptat');
-  assert.deepEqual(f.sent.map(m => m.from), ['avisos@example.test', 'avisos@example.test']);
-  assert.equal(f.db.prepare('SELECT count FROM api_usage').get().count, 2);
+  assert.deepEqual(f.correus().map(m => m.from), ['avisos@example.test', 'avisos@example.test']);
+  assert.equal(f.db.prepare("SELECT count FROM api_usage WHERE usuari='nou'").get().count, 2);
 });
 test('comptes: un client existent conserva clau i remitent; revocar o suspendre el bloqueja', async t => {
   const f = await fixture(t), clau = newKey();
@@ -88,7 +90,7 @@ test('comptes: un client existent conserva clau i remitent; revocar o suspendre 
   assert.equal(f.revisa(['contrasenya', CORREU], 'una-contrasenya-nova').status, 0);
   assert.equal((await f.crida('GET', '/', {}, sessio)).cos.compte, null);
   assert.equal(f.revisa(['esborra', CORREU]).status, 0);
-  assert.equal(f.db.prepare('SELECT count(*) n FROM clients').get().n, 1);
+  assert.equal(f.db.prepare("SELECT count(*) n FROM clients WHERE usuari='antic'").get().n, 1);
 });
 test('comptes: agenda amb pertinença múltiple, aïllada per compte i sense trepitjar canvis', async t => {
   const f = await fixture(t), a = await f.alta(), b = await f.alta('altra@example.test', 'altre', 'altre@example.test');
@@ -113,7 +115,7 @@ test('migració: esquema 2 ja desplegat -> comptes, amb còpia, dades intactes i
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   await migrate(filename);
   let db = openDb(filename);
-  db.exec(`DROP TABLE grup_contactes; DROP TABLE grups; DROP TABLE contactes; DROP TABLE sessions; DROP TABLE comptes;
+  db.exec(`DROP TABLE verificacions; DROP TABLE grup_contactes; DROP TABLE grups; DROP TABLE contactes; DROP TABLE sessions; DROP TABLE comptes;
     INSERT INTO clients(usuari,hash,authorized_from,api_key_hash) VALUES('antic','hash-smtp','antic@example.test','hash-api');
     INSERT INTO api_usage VALUES('antic','2026-12-28',42);
     INSERT INTO smtp_admissions SELECT * FROM smtp_admissions;`);
@@ -142,8 +144,11 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
   await page.locator('#registre-msg[data-kind="success"]').waitFor();
   await page.goto(f.base + '/#panell');
   await entra(); await page.locator('#entra-msg[data-kind="warning"]').waitFor();
-  assert.equal(f.revisa(['aprova', CORREU, 'nou', 'avisos@example.test']).status, 0);
-  await entra(); await page.locator('#t-panell').waitFor();
+  await page.goto(f.base + '/#confirma-' + f.enllac()); await page.locator('#t-activa').waitFor();
+  assert.equal(new URL(page.url()).hash, '#confirma');
+  await page.locator('#c-clau').fill('no-es-la-meva'); await page.locator('#form-confirma button').click();
+  await page.locator('#confirma-msg[data-kind="error"]').waitFor();
+  await page.locator('#c-clau').fill(CONTRASENYA); await page.locator('#form-confirma button').click(); await page.locator('#t-panell').waitFor();
   assert.equal(await page.locator('#remitent').textContent(), 'avisos@example.test');
   assert.equal(await page.locator('#api-key').isVisible(), false);
   // Un grup, amb text que sembla HTML: s'ha de veure tal com és.
@@ -158,16 +163,16 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
   await page.locator('#subject').fill('Avís'); await page.locator('#text').fill('Hola {{nom}}, demà no hi ha aigua.');
   await page.locator('#send-form button[type="submit"]').click();
   await page.locator('#status[data-kind="success"]').waitFor();
-  assert.deepEqual(f.sent.map(m => [m.to, m.text]), [['marta@example.test', 'Hola Marta, demà no hi ha aigua.'], ['joan@example.test', 'Hola, demà no hi ha aigua.']]);
+  assert.deepEqual(f.correus().map(m => [m.to, m.text]), [['marta@example.test', 'Hola Marta Puig, demà no hi ha aigua.'], ['joan@example.test', 'Hola, demà no hi ha aigua.']]);
   // Límit a mig grup: s'atura, ho explica i només ofereix el que falta.
   f.db.prepare('UPDATE clients SET daily_limit=3').run();
   await page.locator('#send-form button[type="submit"]').click();
   await page.locator('#status[data-kind="warning"]').waitFor();
-  assert.equal(f.sent.length, 3);
-  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Acceptat', 'No ha sortit']);
+  assert.equal(f.correus().length, 3);
+  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Enviat', 'No ha sortit']);
   f.db.prepare('UPDATE clients SET daily_limit=100').run();
   await page.locator('#status button').click(); await page.locator('#status[data-kind="success"]').waitFor();
-  assert.equal(f.sent.length, 4); assert.equal(f.sent[3].to, 'joan@example.test');
+  assert.equal(f.correus().length, 4); assert.equal(f.correus()[3].to, 'joan@example.test');
   // Clau API: es veu un sol cop i no queda a la pàgina ni al navegador.
   await page.goto(f.base + '/#dev'); await page.locator('#crea-clau').click(); await page.locator('#clau-nova').waitFor();
   const clau = await page.locator('#clau-text').textContent();
@@ -187,7 +192,7 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
 });
 test('portal: si no se sap si ha sortit, s’atura i no ofereix repetir-lo', async t => {
   let crides = 0;
-  const f = await fixture(t, { transport: { async sendMail(mail) { crides++; if (mail.to.startsWith('b@')) throw new Error('tallat'); return { accepted: [mail.to] }; } } }), sessio = await f.alta();
+  const f = await fixture(t, { transport: { async sendMail(mail) { if (/Confirma/.test(mail.subject)) return { accepted: [mail.to] }; crides++; if (mail.to.startsWith('b@')) throw new Error('tallat'); return { accepted: [mail.to] }; } } }), sessio = await f.alta();
   await f.crida('PUT', '/agenda', { versio: 0, contactes: [{ id: 1, nom: 'A', correu: 'a@example.test' }, { id: 2, nom: 'B', correu: 'b@example.test' }, { id: 3, nom: 'C', correu: 'c@example.test' }], grups: [{ nom: 'G', qui: [1, 2, 3] }] }, sessio);
   const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
   const page = await browser.newPage(); page.setDefaultTimeout(8000);
@@ -197,10 +202,10 @@ test('portal: si no se sap si ha sortit, s’atura i no ofereix repetir-lo', asy
   await page.locator('#subject').fill('Avís'); await page.locator('#text').fill('Text');
   await page.locator('#send-form button[type="submit"]').click(); await page.locator('#status[data-kind="warning"]').waitFor();
   assert.equal(crides, 2);
-  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Acceptat', 'No se sap', 'No ha sortit']);
-  await page.locator('#status button').click(); await page.locator('#status[data-kind="warning"] li:last-child b', { hasText: 'Acceptat' }).waitFor();
+  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Enviat', 'No se sap', 'No ha sortit']);
+  await page.locator('#status button').click(); await page.locator('#status[data-kind="warning"] li:last-child b', { hasText: 'Enviat' }).waitFor();
   assert.equal(crides, 3);
-  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Acceptat', 'No se sap', 'Acceptat']);
+  assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Enviat', 'No se sap', 'Enviat']);
   assert.equal(await page.locator('#status button').count(), 0);
 });
 test('portal: errors concrets, tornar enrere i sobre centrat sota cada dibuix', async t => {
@@ -222,4 +227,61 @@ test('portal: errors concrets, tornar enrere i sobre centrat sota cada dibuix', 
       return document.querySelector('#ruta').dataset.parada === '2' && Math.abs(sobre.left + sobre.width * 70 / 120 - lloc.left - lloc.width / 2) < 2;
     });
   }
+});
+test('altes: l’enllaç i la contrasenya creen un client propi amb límit de 50, un sol cop', async t => {
+  let ara = Date.now(); const f = await fixture(t, { now: () => ara });
+  f.db.prepare("INSERT INTO clients(usuari,authorized_from) VALUES('persona','x@example.test')").run();
+  assert.equal((await f.registra()).status, 202);
+  assert.equal(f.sent.length, 1); assert.equal(f.sent[0].to, CORREU); assert.ok(!f.sent[0].text.includes('Persona'));
+  const token = f.enllac(), confirma = (tk, contrasenya = CONTRASENYA) => f.crida('POST', '/confirma', { token: tk, contrasenya });
+  assert.equal(f.db.prepare("SELECT count(*) n FROM verificacions WHERE token_hash=?").get(keyHash(token)).n, 1);
+  assert.equal((await confirma('x'.repeat(43))).cos.codi, 'enllac');
+  assert.equal((await confirma(token, 'una-altra-contrasenya')).status, 401);
+  const r = await confirma(token);
+  assert.equal(r.status, 200); assert.match(r.galeta, /^__Host-sessio=/);
+  assert.deepEqual({ ...f.db.prepare("SELECT k.usuari,k.authorized_from,k.daily_limit FROM comptes c JOIN clients k ON k.usuari=c.client").get() }, { usuari: 'persona-2', authorized_from: 'avisos@example.test', daily_limit: 50 });
+  assert.equal((await confirma(token)).cos.codi, 'enllac');
+  // Un compte actiu no es pot trepitjar tornant-lo a registrar.
+  assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'Altre', us: 'Altre', contrasenya: 'contrasenya-intrusa' })).status, 202);
+  assert.equal(f.sent.length, 1); assert.equal((await f.entra()).status, 200);
+});
+test('altes: enllaç caducat, l’última sol·licitud mana, límit d’enviaments i interruptor', async t => {
+  let ara = Date.now(); const f = await fixture(t, { now: () => ara });
+  const confirma = (token, contrasenya) => f.crida('POST', '/confirma', { token, contrasenya });
+  await f.crida('POST', '/registre', { correu: CORREU, nom: 'Intrús', us: 'U', contrasenya: 'contrasenya-intrusa' });
+  const primer = f.enllac();
+  await f.registra(); assert.equal(f.sent.length, 1); // massa seguit
+  ara += 61000; await f.registra(); assert.equal(f.sent.length, 2);
+  assert.equal((await confirma(primer, 'contrasenya-intrusa')).cos.codi, 'enllac');
+  ara += 61000; assert.equal((await f.entra()).cos.codi, 'pendent'); assert.equal(f.sent.length, 3); // entrar reenvia l'enllaç
+  ara += 61000; await f.registra(); assert.equal(f.sent.length, 3); // tres al dia per adreça
+  ara += 25 * 3600000; assert.equal((await confirma(f.enllac(), CONTRASENYA)).cos.codi, 'enllac');
+  await f.registra(); assert.equal(f.sent.length, 4);
+  assert.equal((await confirma(f.enllac(), CONTRASENYA)).status, 200);
+  f.db.prepare("UPDATE clients SET active=0 WHERE usuari='laremesa-altes'").run();
+  assert.equal((await f.registra('altra@example.test')).status, 503); assert.equal(f.sent.length, 4);
+});
+test('portal: {{nom}} surt bé amb qualsevol manera d’escriure’l i avisa si no pot', async t => {
+  const { posaNom } = await import('../public/eines.js');
+  for (const [text, nom, surt] of [['Hola {{nom}},', 'Bar $& Pep', 'Hola Bar $& Pep,'], ['{{ Nom }} {name} [nom] {{NOMBRE}}', 'Eva', 'Eva Eva Eva Eva'],
+    ['Hola {{nom}}, demà', '', 'Hola, demà'], ['{{nom}}, demà\nAdeu {{name}}!', '', 'Demà\nAdeu!'], ['Preu : 3 € [nota]', '', 'Preu : 3 € [nota]']]) assert.equal(posaNom(text, nom), surt);
+  const f = await fixture(t); await f.alta();
+  const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
+  const page = await browser.newPage(); page.setDefaultTimeout(8000);
+  await page.goto(f.base + '/#entra');
+  await page.locator('#e-correu').fill(CORREU); await page.locator('#e-clau').fill(CONTRASENYA); await page.locator('#form-entra button').click();
+  await page.locator('#to').fill('b@example.test'); await page.locator('#subject').fill('Avís');
+  await page.locator('#text').fill('Hola'); await page.locator('#posa-nom').click();
+  assert.equal(await page.locator('#text').inputValue(), 'Hola {{nom}}');
+  assert.match(await page.locator('#avis-nom').textContent(), /no té nom/);
+  await page.locator('#text').fill('Hola {{cognom}}'); await page.locator('#send-form button[type="submit"]').click();
+  assert.match(await page.locator('#text-err').textContent(), /\{\{cognom\}\}/); assert.equal(f.correus().length, 0);
+  // Algú que era només un correu passa a tenir nom si es torna a afegir amb nom.
+  await page.goto(f.base + '/#gent');
+  for (const linia of ['b@example.test', 'Berta Mas, b@example.test']) { await page.locator('#llista').fill(linia); await page.locator('#afegeix button').click(); }
+  assert.equal(await page.locator('#persones li').count(), 1);
+  await page.goto(f.base + '/#panell'); await page.locator('#text').fill('Hola {{name}},');
+  assert.equal(await page.locator('#p-text').textContent(), 'Hola Berta Mas,');
+  await page.locator('#send-form button[type="submit"]').click(); await page.locator('#status[data-kind="success"]').waitFor();
+  assert.equal(f.correus()[0].text, 'Hola Berta Mas,'); assert.match(await page.locator('#status').textContent(), /^Correu enviatJa va de camí\.$/);
 });

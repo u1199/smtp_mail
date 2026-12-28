@@ -305,4 +305,5 @@ select{display:block;width:100%;margin-top:7px;font:inherit;font-size:16px;color
 #nav-sec a{white-space:nowrap}
 .fes>li>.exemple{margin-top:16px;padding:14px 18px;border-radius:14px;background:var(--groc);color:#2a0f2e;width:fit-content}
 .hero{--seg:var(--rosa)}.viatge{--seg:var(--nit)}.usos{--seg:var(--bg)}
+#avis-nom{color:var(--warn);font-weight:600}#avis-nom:empty{display:none}
 #confirma-text{margin-top:12px;color:var(--soft)}#confirma-text:empty,#clau-avis:empty{display:none}.clau #clau-avis{margin:14px 0 0;font-weight:600}

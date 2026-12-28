@@ -121,7 +121,16 @@ Per a la prova manual: [passos al panell](DESPLEGAMENT_POLITICA_2026-12-27.md#pr
 
 ## Comptes del portal
 
-El registre no dona accés: l’operador ha de comprovar qui hi ha darrere del correu (el portal no el verifica) i autoritzar un remitent. Al servidor, en un terminal privat:
+Les altes són automàtiques. Qui es registra rep un enllaç de 24 hores; en obrir-lo i escriure la contrasenya se li crea un client propi (`marta@exemple.cat` → `marta`), amb remitent `avisos@laremesa.es` i 50 correus al dia. Els enllaços surten del client `laremesa-altes`, amb un límit de 30 al dia: si se suspèn, es tanquen les altes noves.
+
+```bash
+# Tancar o tornar a obrir les altes, i suspendre un client que en faci mal ús:
+sudo node /opt/proj2-api/current/base-haraka/plugins/alta_client.js suspend laremesa-altes
+sudo node /opt/proj2-api/current/base-haraka/plugins/alta_client.js activate laremesa-altes
+sudo node /opt/proj2-api/current/base-haraka/plugins/alta_client.js suspend CLIENT
+```
+
+També es pot aprovar un compte a mà, per exemple per enllaçar-lo amb un client SMTP que ja existeix:
 
 ```bash
 sudo node /opt/proj2-api/current/app/revisa.js llista
@@ -134,4 +143,4 @@ sudo node /opt/proj2-api/current/app/revisa.js esborra CORREU
 
 `contrasenya CORREU` en posa una de nova per stdin (mínim 12 caràcters, amb entrada oculta com a `alta_client.js`) i tanca les sessions. `esborra` elimina el compte del portal, no el client.
 
-La migració afegeix les taules `comptes`, `sessions`, `contactes`, `grups` i `grup_contactes` amb còpia prèvia. La versió d’`api_schema` continua sent 2: Haraka i la política SMTP no canvien. `deploy.sh` no s’ha modificat i ja copia aquests fitxers. Encara no s’ha desplegat al cloud.
+La migració afegeix les taules `comptes`, `sessions`, `contactes`, `grups`, `grup_contactes` i `verificacions` amb còpia prèvia. La versió d’`api_schema` continua sent 2: Haraka i la política SMTP no canvien. `deploy.sh` no s’ha modificat i ja copia aquests fitxers.

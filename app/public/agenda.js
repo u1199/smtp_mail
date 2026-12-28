@@ -141,19 +141,21 @@ $('#escriu-grup').addEventListener('click', () => dispatchEvent(new CustomEvent(
 $('#afegeix').addEventListener('submit', e => {
   e.preventDefault();
   const c = $('#llista'), dolentes = [];
-  let repetides = 0, motiu = '';
+  let repetides = 0, anomenades = 0, motiu = '';
   const linies = c.value.split('\n').map(l => l.trim()).filter(Boolean);
   if (!linies.length) { error(c, 'Escriu almenys un correu.'); c.focus(); return; }
   for (const linia of linies) {
     const coma = linia.lastIndexOf(','), correu = linia.slice(coma + 1).trim(), nom = coma < 0 ? '' : linia.slice(0, coma).trim();
     if (!correuOk(correu) || nom.length > 80) { dolentes.push(linia); motiu = errorCorreu(correu) || 'El nom és massa llarg: hi caben 80 caràcters.'; continue; }
     let p = gent.find(x => x.correu.toLowerCase() === correu.toLowerCase());
+    if (p && nom && !p.nom) { p.nom = nom; anomenades++; if (actual !== 'tots') grup(actual).qui.add(p.id); continue; }
     if (p && (actual === 'tots' || grup(actual).qui.has(p.id))) { repetides++; continue; }
     if (!p) { p = { id: nouId(), nom, correu }; gent.push(p); }
     if (actual !== 'tots') grup(actual).qui.add(p.id);
   }
   c.value = dolentes.join('\n');
   error(c, dolentes.length > 1 ? `Hi ha ${dolentes.length} línies que no són vàlides. Són les que han quedat aquí: corregeix-les i torna-les a afegir.` : motiu);
-  const n = linies.length - dolentes.length - repetides, jaHiEren = repetides ? ` ${compta(repetides, 'ja hi era', 'ja hi eren')}.` : '';
-  if (n) canviat(compta(n, 'persona afegida', 'persones afegides') + '.' + jaHiEren); else diu(jaHiEren.trim());
+  const n = linies.length - dolentes.length - repetides - anomenades, jaHiEren = repetides ? ` ${compta(repetides, 'ja hi era', 'ja hi eren')}.` : '';
+  const fet = [n && compta(n, 'persona afegida', 'persones afegides'), anomenades && compta(anomenades, 'nom posat', 'noms posats')].filter(Boolean);
+  if (fet.length) canviat(fet.join(' i ') + '.' + jaHiEren); else diu(jaHiEren.trim());
 });

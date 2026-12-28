@@ -6,7 +6,7 @@ const policy = require('../base-haraka/plugins/client_policy');
 const { validMessage, mailbox } = require('./validation');
 const { createTransport } = require('./smtp');
 const { createAccounts } = require('./comptes');
-function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
+function createApp({ db, transport, requestLimit = 30, now = Date.now, portal = 'https://laremesa.es', remitent = 'avisos@laremesa.es' }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -68,7 +68,7 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
     if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ estat: 'acceptat', missatge: 'Missatge acceptat pel servidor SMTP. El lliurament encara no està confirmat.' });
   });
-  app.use('/api/compte', createAccounts({ db, limited, deliver, now }));
+  app.use('/api/compte', createAccounts({ db, limited, deliver, now, portal, remitent }));
   app.use(express.static(path.join(__dirname, 'public'), { etag: false, index: 'index.html' }));
   app.use((req, res) => res.status(404).json({ error: 'Recurs inexistent.' }));
   app.use((error, req, res, next) => { res.status(error.type === 'entity.too.large' ? 413 : error instanceof SyntaxError ? 400 : 503).json({ error: 'Petició no processada.' }); });
