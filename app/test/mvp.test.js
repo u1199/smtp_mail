@@ -170,17 +170,17 @@ test('SMTP integration: STARTTLS + verified certificate + AUTH; unknown CA, host
 test('portal: real browser fetch, success/error, clears key and keeps storage empty', async t => {
   const f = await fixture(t); const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close()); const page = await browser.newPage();
-  await page.goto(f.base);
+  await page.goto(f.base + '/#prova');
   await page.locator('#api-key').fill(f.key);
   await page.locator('#to').fill(payload.destinatari);
   await page.locator('#subject').fill(payload.assumpte);
   await page.locator('#text').fill(payload.text);
-  await page.locator('button').click();
+  await page.locator('#send-form button[type="submit"]').click();
   await page.locator('#status[data-kind="success"]').waitFor();
   assert.equal(await page.locator('#api-key').inputValue(), '');
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
   assert.equal(f.sent.length, 1);
-  await page.locator('#api-key').fill(newKey()); await page.locator('button').click();
+  await page.locator('#api-key').fill(newKey()); await page.locator('#send-form button[type="submit"]').click();
   await page.locator('#status[data-kind="error"]').waitFor();
   assert.equal(f.sent.length, 1);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -5,6 +5,7 @@ const { openDb, keyHash } = require('./db');
 const policy = require('../base-haraka/plugins/client_policy');
 const { validMessage, mailbox } = require('./validation');
 const { createTransport } = require('./smtp');
+const { createAccounts } = require('./comptes');
 function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
   const app = express();
   app.disable('x-powered-by');
@@ -22,13 +23,36 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
   const cleanup = setInterval(() => { const time = now(); for (const [key, b] of buckets) if (b.until <= time) buckets.delete(key); }, 60000);
   cleanup.unref();
   app.locals.dispose = () => clearInterval(cleanup);
-  function limited(key) {
+  function limited(key, max = requestLimit) {
     const time = now(); let b = buckets.get(key);
     if (!b || b.until <= time) {
       if (buckets.size >= 10000) return true;
       b = { count: 0, until: time + 60000 }; buckets.set(key, b);
     }
-    return ++b.count > requestLimit;
+    return ++b.count > max;
+  }
+  // Un sol camí d'enviament per a la clau API i per al portal. 'codi' distingeix si el correu pot haver sortit.
+  async function deliver(client, body) {
+    if (!validMessage(body)) return { status: 400, codi: 'camps', error: 'Revisa destinatari, assumpte i text.' };
+    if (body.remitent !== undefined && body.remitent !== client.authorized_from) return { status: 403, codi: 'compte', error: 'Remitent no autoritzat.' };
+    const date = new Date(now());
+    let token;
+    try {
+      token = policy.issue(db, { channel: 'api', user: client.usuari, credential: client.api_key_hash },
+        client.authorized_from, body.destinatari, date.getTime());
+    } catch (error) {
+      if (!(error instanceof policy.PolicyError)) return { status: 503, codi: 'servei', error: 'Servei no disponible.' };
+      if (error.status !== 429) return { status: 403, codi: 'compte', error: 'Client no autoritzat.' };
+      const retry = Math.ceil((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - date.getTime()) / 1000);
+      return { status: 429, codi: 'dia', retry, error: 'Límit diari assolit.' };
+    }
+    try {
+      const result = await transport.sendMail({ from: client.authorized_from, to: body.destinatari,
+        auth: { user: policy.GRANT_USER, pass: token },
+        envelope: { from: client.authorized_from, to: [body.destinatari] }, subject: body.assumpte, text: body.text });
+      if (!result.accepted?.length) throw new Error('Not accepted');
+      return { status: 200, codi: 'acceptat' };
+    } catch { return { status: 503, codi: 'incert', error: 'No s’ha pogut confirmar l’acceptació SMTP. No repeteixis automàticament l’enviament.' }; }
   }
   app.post('/api/enviar', (req, res, next) => {
     if (limited('ip:' + req.ip)) return res.set('Retry-After', '60').status(429).json({ error: 'Massa peticions. Torna-ho a provar més tard.' });
@@ -39,28 +63,12 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now }) {
     if (limited('client:' + client.usuari)) return res.set('Retry-After', '60').status(429).json({ error: 'Massa peticions. Torna-ho a provar més tard.' });
     res.locals.client = client; next();
   }, express.json({ limit: '128kb', strict: true }), async (req, res) => {
-    const client = res.locals.client;
-    if (!validMessage(req.body)) return res.status(400).json({ error: 'Revisa destinatari, assumpte i text.' });
-    if (req.body.remitent !== undefined && req.body.remitent !== client.authorized_from) return res.status(403).json({ error: 'Remitent no autoritzat.' });
-    const date = new Date(now());
-    let token;
-    try {
-      token = policy.issue(db, { channel: 'api', user: client.usuari, credential: client.api_key_hash },
-        client.authorized_from, req.body.destinatari, date.getTime());
-    } catch (error) {
-      if (!(error instanceof policy.PolicyError)) return res.status(503).json({ error: 'Servei no disponible.' });
-      if (error.status !== 429) return res.status(403).json({ error: 'Client no autoritzat.' });
-      const retry = Math.ceil((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - date.getTime()) / 1000);
-      return res.set('Retry-After', String(retry)).status(429).json({ error: 'Límit diari assolit.' });
-    }
-    try {
-      const result = await transport.sendMail({ from: client.authorized_from, to: req.body.destinatari,
-        auth: { user: policy.GRANT_USER, pass: token },
-        envelope: { from: client.authorized_from, to: [req.body.destinatari] }, subject: req.body.assumpte, text: req.body.text });
-      if (!result.accepted?.length) throw new Error('Not accepted');
-      res.json({ estat: 'acceptat', missatge: 'Missatge acceptat pel servidor SMTP. El lliurament encara no està confirmat.' });
-    } catch { res.status(503).json({ error: 'No s’ha pogut confirmar l’acceptació SMTP. No repeteixis automàticament l’enviament.' }); }
+    const result = await deliver(res.locals.client, req.body);
+    if (result.retry) res.set('Retry-After', String(result.retry));
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    res.json({ estat: 'acceptat', missatge: 'Missatge acceptat pel servidor SMTP. El lliurament encara no està confirmat.' });
   });
+  app.use('/api/compte', createAccounts({ db, limited, deliver, now }));
   app.use(express.static(path.join(__dirname, 'public'), { etag: false, index: 'index.html' }));
   app.use((req, res) => res.status(404).json({ error: 'Recurs inexistent.' }));
   app.use((error, req, res, next) => { res.status(error.type === 'entity.too.large' ? 413 : error instanceof SyntaxError ? 400 : 503).json({ error: 'Petició no processada.' }); });
