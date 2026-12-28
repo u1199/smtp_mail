@@ -25,7 +25,7 @@ async function fixture(t, options = {}) {
   const app = createApp({ db, transport, ...options });
   const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  t.after(async () => { app.locals.dispose(); await new Promise(resolve => server.close(resolve)); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(async () => { app.locals.dispose(); await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
   const send = (body = payload, token = key) => fetch(base + '/api/enviar', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
   return { dir, filename, db, key, sent, base, send, server };
 }

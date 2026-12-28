@@ -5,6 +5,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       matrix:
         node: ['22.24.0', '26']
@@ -92,6 +93,7 @@ jobs:
 
   policy-rollout-rehearsal:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

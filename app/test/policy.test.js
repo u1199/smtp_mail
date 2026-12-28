@@ -101,7 +101,7 @@ async function fixture(t) {
   const transport = createTransport({ SMTP_HOST: '127.0.0.1', SMTP_PORT: port, SMTP_SERVERNAME: 'localhost', SMTP_USER: 'internal', SMTP_PASSWORD: password }, cert);
   const app = createApp({ db, transport, requestLimit: 1000 });
   const server = await new Promise(resolve => { const s = app.listen(0,'127.0.0.1', () => resolve(s)); });
-  t.after(async () => { app.locals.dispose(); transport.close(); await new Promise(resolve => server.close(resolve)); });
+  t.after(async () => { app.locals.dispose(); transport.close(); await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); });
   const send = (user = 'a', body = {}) => fetch(`http://127.0.0.1:${server.address().port}/api/enviar`, {
     method: 'POST', headers: { Authorization: 'Bearer '+keys[user], 'Content-Type': 'application/json' },
     body: JSON.stringify({ destinatari: recipient, assumpte: 'Local only', text: 'Synthetic', ...body }) });

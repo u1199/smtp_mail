@@ -17,7 +17,7 @@ async function fixture(t, options = {}) {
   const app = createApp({ db, transport, requestLimit: 1000, ...options });
   const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  t.after(async () => { app.locals.dispose(); await new Promise(resolve => server.close(resolve)); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(async () => { app.locals.dispose(); await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
   const crida = async (method, ruta, body = {}, galeta = '', headers = {}) => {
     const r = await fetch(base + '/api/compte' + ruta, { method, headers: { 'Content-Type': 'application/json', Cookie: galeta, ...headers }, body: method === 'GET' ? undefined : JSON.stringify(body) });
     return { status: r.status, cos: await r.json(), galeta: r.headers.get('set-cookie') };
@@ -202,4 +202,24 @@ test('portal: si no se sap si ha sortit, s’atura i no ofereix repetir-lo', asy
   assert.equal(crides, 3);
   assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Acceptat', 'No se sap', 'Acceptat']);
   assert.equal(await page.locator('#status button').count(), 0);
+});
+test('portal: errors concrets, tornar enrere i sobre centrat sota cada dibuix', async t => {
+  const f = await fixture(t), browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
+  const page = await browser.newPage(); page.setDefaultTimeout(8000);
+  await page.goto(f.base + '/'); await page.locator('#nav-fora a[href="#entra"]').click();
+  for (const [valor, diu] of [['', /Escriu un correu/], ['marta', /arrova/], ['marta@exemple', /\.cat/], ['a@b.cat, c@d.cat', /una sola/], ['marta@-x.cat', /no és vàlid/]]) {
+    await page.locator('#e-correu').fill(valor); await page.locator('#form-entra button').click();
+    assert.match(await page.locator('#e-correu-err').textContent(), diu);
+  }
+  await page.locator('#e-correu').fill(CORREU); assert.equal(await page.locator('#e-correu-err').textContent(), '');
+  await page.locator('#v-entra .torna').click(); await page.locator('#t-hero').waitFor();
+  await page.goBack(); await page.locator('#t-entra').waitFor(); await page.goBack(); await page.locator('#t-hero').waitFor();
+  for (const width of [390, 800, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await page.waitForFunction(() => {
+      const r = s => document.querySelector(s).getBoundingClientRect(), sobre = r('#carter'), lloc = r('.lloc:nth-child(3)');
+      return document.querySelector('#ruta').dataset.parada === '2' && Math.abs(sobre.left + sobre.width * 70 / 120 - lloc.left - lloc.width / 2) < 2;
+    });
+  }
 });

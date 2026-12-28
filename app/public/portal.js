@@ -1,5 +1,5 @@
 // Pantalles, sessió, enviament i clau API.
-import { $, api, avisa, compta, comprova, confirma, correuOk, crea, error, ocupat } from './eines.js';
+import { $, api, avisa, compta, comprova, confirma, crea, error, errorCorreu, ocupat, revisaEnEscriure } from './eines.js';
 import { avanca } from './portada.js';
 import * as agenda from './agenda.js';
 
@@ -40,6 +40,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && $('#nav-sec').class
 
 /* ---------- sessió ---------- */
 const SENSE_CONNEXIO = ['error', 'No hem pogut connectar', 'Comprova la connexió i torna-ho a provar.'];
+const AVARIA = ['error', 'El servei no està disponible', 'No és culpa teva. Torna-ho a provar d’aquí a uns minuts.'];
 const MASSA = ['warning', 'Massa intents seguits', 'Espera un minut i torna-ho a provar.'];
 
 async function obreSessio(nou) {
@@ -49,10 +50,19 @@ async function obreSessio(nou) {
 }
 function tancaSessio() { compte = null; agenda.buida(); }
 
+const REGLES_ENTRA = [[$('#e-correu'), errorCorreu], [$('#e-clau'), v => v ? '' : 'Escriu la contrasenya.']];
+const REGLES_REGISTRE = [
+  [$('#r-nom'), v => !v ? 'Escriu el teu nom o el de l’organització.' : v.length > 120 ? 'El nom és massa llarg: hi caben 120 caràcters.' : ''],
+  [$('#r-correu'), errorCorreu],
+  [$('#r-us'), v => !v ? 'Explica breument què enviaràs.' : v.length > 300 ? 'El text és massa llarg: hi caben 300 caràcters.' : ''],
+  [$('#r-clau'), v => !v ? 'Escriu una contrasenya.' : v.length < 12 ? `La contrasenya és massa curta: en té ${v.length} i n’ha de tenir 12 o més.` : v.length > 200 ? 'La contrasenya és massa llarga: hi caben 200 caràcters.' : '']
+];
+revisaEnEscriure(REGLES_ENTRA); revisaEnEscriure(REGLES_REGISTRE);
+
 $('#form-entra').addEventListener('submit', async e => {
   e.preventDefault();
   const correu = $('#e-correu'), clau = $('#e-clau'), b = e.target.querySelector('button'), msg = $('#entra-msg');
-  if (!comprova([[correu, v => correuOk(v) ? '' : 'Escriu el teu correu.'], [clau, v => v ? '' : 'Escriu la contrasenya.']])) return;
+  if (!comprova(REGLES_ENTRA)) return;
   const contrasenya = clau.value;
   clau.value = ''; msg.replaceChildren(); ocupat(b, 'Entrant…');
   try {
@@ -61,7 +71,7 @@ $('#form-entra').addEventListener('submit', async e => {
     else if (r.codi === 'pendent') avisa(msg, 'warning', 'Encara estem revisant la sol·licitud', 'Podràs entrar quan l’operador l’hagi aprovada.');
     else if (r.estat === 429) avisa(msg, ...MASSA);
     else if (r.estat === 401) { avisa(msg, 'error', 'El correu o la contrasenya no són correctes', 'Revisa’ls i torna-ho a provar.'); clau.focus(); }
-    else avisa(msg, ...SENSE_CONNEXIO);
+    else avisa(msg, ...AVARIA);
   } catch { avisa(msg, ...SENSE_CONNEXIO); }
   ocupat(b);
 });
@@ -69,18 +79,14 @@ $('#form-entra').addEventListener('submit', async e => {
 $('#form-registre').addEventListener('submit', async e => {
   e.preventDefault();
   const nom = $('#r-nom'), correu = $('#r-correu'), us = $('#r-us'), clau = $('#r-clau'), b = e.target.querySelector('button'), msg = $('#registre-msg');
-  if (!comprova([
-    [nom, v => v && v.length <= 120 ? '' : 'Escriu el teu nom o el de l’organització.'],
-    [correu, v => correuOk(v) ? '' : 'Escriu un correu com persona@exemple.cat.'],
-    [us, v => v && v.length <= 300 ? '' : 'Explica breument què enviaràs.'],
-    [clau, v => v.length >= 12 && clau.value.length <= 200 ? '' : 'Ha de tenir 12 caràcters o més.']
-  ])) return;
+  if (!comprova(REGLES_REGISTRE)) return;
   msg.replaceChildren(); ocupat(b, 'Enviant…');
   try {
     const r = await api('POST', '/registre', { nom: nom.value, correu: correu.value.trim(), us: us.value, contrasenya: clau.value });
     if (r.ok) { e.target.reset(); avisa(msg, 'success', 'Sol·licitud rebuda', 'Quan l’operador l’hagi revisada podràs entrar.'); }
     else if (r.estat === 429) avisa(msg, ...MASSA);
-    else avisa(msg, 'error', 'No s’ha pogut enviar la sol·licitud', r.error || 'Torna-ho a provar més tard.');
+    else if (r.estat === 400) avisa(msg, 'error', 'No s’ha pogut enviar la sol·licitud', 'Hi ha alguna dada que no és vàlida. Revisa el formulari.');
+    else avisa(msg, ...AVARIA);
   } catch { avisa(msg, ...SENSE_CONNEXIO); }
   ocupat(b);
 });
@@ -106,7 +112,7 @@ addEventListener('escriu-grup', e => { desti = e.detail; ves('panell'); });
 function preparaEscriure() {
   const dins = !!compte;
   $('#t-panell').textContent = dins ? 'Escriu un correu' : 'Prova la teva clau';
-  $('#camp-clau').hidden = dins; $('#camp-qui').hidden = $('#text-ajuda').hidden = !dins;
+  $('#camp-clau').hidden = $('#torna-dev').hidden = dins; $('#camp-qui').hidden = $('#text-ajuda').hidden = !dins;
   $('#remitent').textContent = $('#p-de').textContent = dins ? compte.remitent : 'L’adreça autoritzada de la clau';
   if (!dins || !agenda.grup(desti)) desti = 'una';
   $('#a-qui').replaceChildren(...agenda.grups.map(g => crea('option', { value: g.id, textContent: `${g.nom} (${g.qui.size})` })), crea('option', { value: 'una', textContent: 'Una sola adreça' }));
@@ -145,8 +151,8 @@ function neteja() {
 function buidaEscriure() { formulari.reset(); desti = 'una'; REGLES.forEach(([el]) => error(el, '')); neteja(); }
 
 const REGLES = [
-  [clauApi, v => compte || /^proj2_[A-Za-z0-9_-]{43}$/.test(v) ? '' : 'Enganxa la clau sencera: comença per proj2_.'],
-  [to, v => desti !== 'una' || correuOk(v) ? '' : 'Escriu una sola adreça, com persona@exemple.cat.'],
+  [clauApi, v => compte || /^proj2_[A-Za-z0-9_-]{43}$/.test(v) ? '' : v ? 'Aquesta clau no és vàlida: ha de començar per proj2_ i estar sencera.' : 'Enganxa la teva clau API.'],
+  [to, v => desti !== 'una' ? '' : errorCorreu(v)],
   [assumpte, v => v ? '' : 'Escriu un assumpte.'],
   [text, v => !v ? 'Escriu el missatge.' : new TextEncoder().encode(v).length > 100000 ? 'El text és massa llarg.' : '']
 ];
