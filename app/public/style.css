@@ -55,18 +55,19 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 .obertura>*{position:absolute}
 .fons{inset:35% 0 0;background:#b57c00;border-radius:4px 4px 24px 24px;animation:arriba .7s var(--surt) both}
 .davant{left:0;bottom:0;width:100%;z-index:4;animation:arriba .7s var(--surt) both}.davant .cos{fill:var(--groc)}.davant .plec{fill:none;stroke:#d99b0c;stroke-width:4}
-.solapa{left:0;top:35%;width:100%;transform-origin:50% 0;transform:scaleY(-.68);z-index:1;animation:solapa 1.1s .3s cubic-bezier(.6,0,.3,1) both}.solapa path{fill:#f0b21a;stroke:#d99b0c;stroke-width:4}
-@keyframes arriba{from{transform:translateY(60px);opacity:0}}
-@keyframes solapa{0%{transform:scaleY(1);z-index:5;opacity:0}15%{opacity:1;transform:scaleY(1);z-index:5}58%{z-index:5}60%{z-index:1}100%{transform:scaleY(-.68);z-index:1}}
-.full-carta{left:12%;width:76%;top:9%;height:66%;z-index:3;padding:11px;border-radius:6px;background:repeating-linear-gradient(-45deg,#d5301b 0 13px,#fff 13px 26px,#2338d6 26px 39px,#fff 39px 52px);transform:rotate(-2deg);animation:puja 1.1s 1.15s var(--rebot) both}
+.solapa{left:0;top:35%;width:100%;transform-origin:50% 0;transform:scaleY(-.68);z-index:1;animation:arriba .7s var(--surt) both,solapa .8s 1s both}.solapa path{fill:#f0b21a;stroke:#d99b0c;stroke-width:4}
+@keyframes arriba{from{translate:0 60px;opacity:0}}
+/* el sobre arriba tancat, s'obre la solapa i només llavors surten la carta i els segells */
+@keyframes solapa{0%{transform:scaleY(1);z-index:5;animation-timing-function:ease-in}55%{transform:scaleY(0);z-index:5}56%{transform:scaleY(0);z-index:1;animation-timing-function:ease-out}100%{transform:scaleY(-.68);z-index:1}}
+.full-carta{left:12%;width:76%;top:9%;height:66%;z-index:3;padding:11px;border-radius:6px;background:repeating-linear-gradient(-45deg,#d5301b 0 13px,#fff 13px 26px,#2338d6 26px 39px,#fff 39px 52px);transform:rotate(-2deg);animation:puja 1s 1.6s var(--surt) both}
 .full-carta>div{background:#fff;color:#2a0f2e;height:100%;border-radius:2px;padding:clamp(16px,2vw,26px);font-size:clamp(14px,1.35vw,18px);line-height:1.45}
 .full-carta b{display:block;font-size:clamp(21px,2.3vw,31px);line-height:1.08;letter-spacing:-.03em;font-weight:800;margin-bottom:12px}.full-carta p+p{margin-top:6px}
-@keyframes puja{from{transform:translateY(46%) scale(.94)}}
+@keyframes puja{from{transform:translateY(85%);clip-path:inset(0 -5% 60%);visibility:hidden}to{clip-path:inset(0 -5% -5%)}}
 .surt{width:22%;z-index:2;padding:9px!important;--p:5px}
-.s1{left:-3%;top:11%;transform:rotate(-16deg);animation:salta .8s 1.5s var(--rebot) both}
-.s2{right:-3%;top:9%;transform:rotate(13deg);animation:salta .8s 1.62s var(--rebot) both}
-.s3{right:15%;top:-4%;transform:rotate(5deg);z-index:1;animation:salta .8s 1.74s var(--rebot) both}
-@keyframes salta{from{transform:translateY(240px) rotate(0) scale(.5)}}
+.s1{left:-3%;top:11%;transform:rotate(-16deg);animation:salta .8s 2s var(--rebot) both}
+.s2{right:-3%;top:9%;transform:rotate(13deg);animation:salta .8s 2.12s var(--rebot) both}
+.s3{right:15%;top:-4%;transform:rotate(5deg);z-index:1;animation:salta .8s 2.24s var(--rebot) both}
+@keyframes salta{from{transform:translateY(150%) scale(.5);visibility:hidden}}
 
 /* ---- segells ---- */
 .dent{--p:6px;display:block;background:#fff;padding:12px;-webkit-mask:linear-gradient(#000 0 0) center/calc(100% - 2*var(--p)) calc(100% - 2*var(--p)) no-repeat,radial-gradient(circle closest-side,transparent 66%,#000 70%) calc(-1*var(--p)) calc(-1*var(--p))/calc(2*var(--p)) calc(2*var(--p)) round;mask:linear-gradient(#000 0 0) center/calc(100% - 2*var(--p)) calc(100% - 2*var(--p)) no-repeat,radial-gradient(circle closest-side,transparent 66%,#000 70%) calc(-1*var(--p)) calc(-1*var(--p))/calc(2*var(--p)) calc(2*var(--p)) round}
@@ -93,19 +94,20 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 .vent{opacity:0;transition:opacity .2s}.carter.corre .vent{opacity:1}
 .ombra{position:absolute;left:0;bottom:19px;width:clamp(52px,8cqw,92px);height:9px;border-radius:50%;background:rgb(0 0 0/.35);z-index:1}.carter{z-index:2}
 .segellat{opacity:0;transform-origin:70px 45px}.carter.te .segellat{opacity:1;animation:marca .45s var(--rebot)}@keyframes marca{from{transform:scale(2.6) rotate(-30deg);opacity:0}}
-.passos{list-style:none;margin:0;padding:0}.passos p{color:var(--soft);margin-top:6px;max-width:34ch}
+.passos{list-style:none;margin:0;padding:0;text-align:center}.passos p{color:var(--soft);margin:6px auto 0;max-width:34ch}
 .passos h3{display:inline;text-decoration:underline 3px transparent;text-underline-offset:7px;transition:text-decoration-color .25s}.passos .ara h3{text-decoration-color:var(--red)}
 
 /* ---- usos ---- */
 .usos{background:var(--nit);color:#fff1ee}.usos .sub{color:#dcc4da}
-.fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:clamp(40px,5vw,64px)}
+.fila{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(24px,3vw,44px);margin-top:clamp(40px,5vw,64px)}
 .fila .dent{--p:8px;padding:18px}
-.fila article:nth-child(1) .dent{transform:rotate(-3deg)}.fila article:nth-child(2) .dent{transform:rotate(2deg) translateY(12px)}.fila article:nth-child(3) .dent{transform:rotate(-1.5deg)}
+.fila article:nth-child(1) .dent{transform:rotate(-3deg)}.fila article:nth-child(2) .dent{transform:rotate(2deg) translateY(12px)}.fila article:nth-child(3) .dent{transform:rotate(-1.5deg)}.fila article:nth-child(4) .dent{transform:rotate(3deg) translateY(8px)}
 .fila h3{margin-top:36px}.fila p{color:#dcc4da;margin-top:10px}
 .agulla{transform-origin:100px 118px;animation:agulla 6s linear infinite}@keyframes agulla{to{transform:rotate(1turn)}}
 .llum{animation:llum 4s steps(1) infinite}.llum.b{animation-delay:-1s}.llum.c{animation-delay:-2.2s}.llum.d{animation-delay:-3.1s}@keyframes llum{50%{fill:#7a2a4e}}
 
 .rellotge{transform-origin:100px 118px;animation:sona 4s infinite}@keyframes sona{0%,72%,100%{transform:none}76%,84%,92%{transform:rotate(-5deg)}80%,88%,96%{transform:rotate(5deg)}}
+.mes{transform-origin:100px 100px;animation:mes 4s infinite}@keyframes mes{0%,70%,100%{transform:none}80%{transform:scale(1.14) rotate(90deg)}90%{transform:rotate(90deg)}}
 .fet{transform-origin:52px 150px;animation:fet 4s var(--surt) infinite}@keyframes fet{0%,12%{transform:scale(0)}24%{transform:scale(1.2)}30%,92%{transform:none}100%{transform:scale(0)}}
 
 /* ---- prudència ---- */
@@ -118,7 +120,7 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 
 .final{background:var(--red);color:#fff;overflow:hidden}.final .wrap{position:relative;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
 .final h2{max-width:15ch}.final .accions{margin:0}
-footer{background:var(--nit);color:#dcc4da;padding:34px max(5vw,20px) 90px;font-size:15px}
+footer{background:var(--nit);color:#dcc4da;padding:14px max(5vw,20px);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px 40px;flex-wrap:wrap}
 
 /* ---- accés ---- */
@@ -195,6 +197,7 @@ td:first-child{font-weight:800;font-size:19px;width:4em}.c2{color:var(--ok)}.c4{
  .hero .wrap,.panell-g{grid-template-columns:minmax(0,1fr)}.previa{position:static}
  .obertura{max-width:520px}
 }
+@media (max-width:1000px){.fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 40px}.fila .dent{max-width:260px}}
 @media (max-width:680px){
  body{font-size:16px}.qui{display:none}
  .full-carta{padding:8px}.surt{padding:6px!important;--p:3.5px}
