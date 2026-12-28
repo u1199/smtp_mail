@@ -1,5 +1,5 @@
 // Pantalles, sessió, enviament i clau API.
-import { $, api, avisa, compta, comprova, confirma, crea, error, errorCorreu, ocupat, revisaEnEscriure } from './eines.js';
+import { $, api, avisa, compta, comprova, confirma, crea, error, errorCorreu, ocupat, posaNom, revisaEnEscriure, teNom } from './eines.js';
 import { avanca } from './portada.js';
 import * as agenda from './agenda.js';
 
@@ -8,11 +8,14 @@ let ultim = '';    // correu de l'última sessió: si n'entra un altre, no ha de
 let enviant = false;
 
 /* ---------- pantalles ---------- */
-const PRIVADES = ['panell', 'gent'], VISTES = ['entra', 'registre', 'dev', 'prova', ...PRIVADES];
+const PRIVADES = ['panell', 'gent'], VISTES = ['entra', 'registre', 'confirma', 'dev', 'prova', ...PRIVADES];
+let enllac = '';   // codi de l'enllaç de confirmació: només en memòria
 function encamina() {
   let h = location.hash.slice(1);
+  if (h.startsWith('confirma-')) { enllac = h.slice(9); h = 'confirma'; history.replaceState(null, '', '#confirma'); }
+  if (h === 'confirma' && !enllac) h = 'entra';
   if (PRIVADES.includes(h) && !compte) h = 'entra';
-  if (['entra', 'registre', 'prova'].includes(h) && compte) h = 'panell';
+  if (['entra', 'registre', 'confirma', 'prova'].includes(h) && compte) h = 'panell';
   const vista = VISTES.includes(h) ? h : 'inici';
   // #prova és la mateixa pantalla d'escriure, però amb una clau API en lloc de la sessió.
   document.querySelectorAll('[data-vista]').forEach(v => { v.hidden = v.id !== 'v-' + (vista === 'prova' ? 'panell' : vista); });
@@ -23,7 +26,7 @@ function encamina() {
   if (vista === 'inici') avanca();
   const seccio = vista === 'inici' && h && document.getElementById(h);
   if (seccio) seccio.scrollIntoView(); else scrollTo({ top: 0, behavior: 'instant' });
-  if (vista === 'entra' || vista === 'registre') $(`#v-${vista} input`).focus({ preventScroll: true });
+  if (['entra', 'registre', 'confirma'].includes(vista)) $(`#v-${vista} input`).focus({ preventScroll: true });
 }
 function capcalera() {
   const dins = !!compte;
@@ -68,7 +71,7 @@ $('#form-entra').addEventListener('submit', async e => {
   try {
     const r = await api('POST', '/sessio', { correu: correu.value.trim(), contrasenya });
     if (r.ok) { await obreSessio(r.compte); correu.value = ''; ves('panell'); }
-    else if (r.codi === 'pendent') avisa(msg, 'warning', 'Encara estem revisant la sol·licitud', 'Podràs entrar quan l’operador l’hagi aprovada.');
+    else if (r.codi === 'pendent') avisa(msg, 'warning', 'Falta confirmar el correu', 'Obre l’enllaç que t’hem enviat. Si no el trobes, mira a la brossa.');
     else if (r.estat === 429) avisa(msg, ...MASSA);
     else if (r.estat === 401) { avisa(msg, 'error', 'El correu o la contrasenya no són correctes', 'Revisa’ls i torna-ho a provar.'); clau.focus(); }
     else avisa(msg, ...AVARIA);
@@ -80,12 +83,31 @@ $('#form-registre').addEventListener('submit', async e => {
   e.preventDefault();
   const nom = $('#r-nom'), correu = $('#r-correu'), us = $('#r-us'), clau = $('#r-clau'), b = e.target.querySelector('button'), msg = $('#registre-msg');
   if (!comprova(REGLES_REGISTRE)) return;
-  msg.replaceChildren(); ocupat(b, 'Enviant…');
+  msg.replaceChildren(); ocupat(b, 'Creant el compte…');
   try {
     const r = await api('POST', '/registre', { nom: nom.value, correu: correu.value.trim(), us: us.value, contrasenya: clau.value });
-    if (r.ok) { e.target.reset(); avisa(msg, 'success', 'Sol·licitud rebuda', 'Quan l’operador l’hagi revisada podràs entrar.'); }
+    if (r.ok) { const on = correu.value.trim(); e.target.reset(); avisa(msg, 'success', 'Mira el teu correu', `Hem enviat un enllaç a ${on} per activar el compte. Si no el trobes, mira a la brossa. Si ja tenies compte, inicia la sessió.`); }
     else if (r.estat === 429) avisa(msg, ...MASSA);
-    else if (r.estat === 400) avisa(msg, 'error', 'No s’ha pogut enviar la sol·licitud', 'Hi ha alguna dada que no és vàlida. Revisa el formulari.');
+    else if (r.estat === 400) avisa(msg, 'error', 'No s’ha pogut crear el compte', 'Hi ha alguna dada que no és vàlida. Revisa el formulari.');
+    else avisa(msg, ...AVARIA);
+  } catch { avisa(msg, ...SENSE_CONNEXIO); }
+  ocupat(b);
+});
+
+const REGLES_CONFIRMA = [[$('#c-clau'), v => v ? '' : 'Escriu la contrasenya.']];
+revisaEnEscriure(REGLES_CONFIRMA);
+$('#form-confirma').addEventListener('submit', async e => {
+  e.preventDefault();
+  const clau = $('#c-clau'), b = e.target.querySelector('button'), msg = $('#confirma-msg');
+  if (!comprova(REGLES_CONFIRMA)) return;
+  const contrasenya = clau.value;
+  clau.value = ''; msg.replaceChildren(); ocupat(b, 'Activant…');
+  try {
+    const r = await api('POST', '/confirma', { token: enllac, contrasenya });
+    if (r.ok) { enllac = ''; await obreSessio(r.compte); ves('panell'); }
+    else if (r.codi === 'enllac') avisa(msg, 'error', 'Aquest enllaç ja no serveix', 'Si ja havies activat el compte, inicia la sessió. Si no, torna’l a crear i t’enviarem un enllaç nou.');
+    else if (r.estat === 401) { avisa(msg, 'error', 'La contrasenya no és correcta', 'És la que vas triar en crear el compte.'); clau.focus(); }
+    else if (r.estat === 429) avisa(msg, ...MASSA);
     else avisa(msg, ...AVARIA);
   } catch { avisa(msg, ...SENSE_CONNEXIO); }
   ocupat(b);
@@ -126,13 +148,16 @@ const destins = () => {
   const correu = to.value.trim();
   return [agenda.gent.find(p => p.correu.toLowerCase() === correu.toLowerCase()) || { nom: '', correu }];
 };
-const ambNom = (t, p) => compte ? t.replaceAll('{{nom}}', p?.nom ? p.nom.split(' ')[0] : '').replace(/ +([,.!?])/g, '$1') : t;
+const ambNom = (t, p) => compte ? posaNom(t, p?.nom) : t;
 const xifra = n => n.toLocaleString('ca-ES');
 
 function previa() {
   const una = desti === 'una', qui = destins(), p = qui[0];
   $('#camp-to').hidden = !una;
   $('#a-qui-info').textContent = una ? '' : qui.length ? `Sortiran ${compta(qui.length, 'correu', 'correus separats')}. Ningú no veurà l’adreça dels altres.` : 'Aquest grup és buit. Afegeix-hi persones a «Contactes i grups».';
+  const senseNom = qui.filter(x => x.correu && !x.nom).length;
+  $('#avis-nom').textContent = !compte || !senseNom || !teNom(assumpte.value + text.value) ? '' :
+    una ? 'Aquesta adreça no té nom a «Contactes i grups»: el correu sortirà sense.' : `${compta(senseNom, 'persona no té', 'persones no tenen')} nom a «Contactes i grups»: el seu correu sortirà sense.`;
   const posa = (el, v, buit) => { el.textContent = v || buit; el.classList.toggle('buit', !v); };
   posa($('#p-per'), p && (p.nom ? `${p.nom} (${p.correu})` : p.correu), 'Encara ningú');
   posa($('#p-assumpte'), ambNom(assumpte.value, p), 'Sense assumpte');
@@ -150,22 +175,28 @@ function neteja() {
 }
 function buidaEscriure() { formulari.reset(); desti = 'una'; REGLES.forEach(([el]) => error(el, '')); neteja(); }
 
+// Un {{cognom}} o un {{nom sense tancar arribaria tal qual al destinatari.
+const claudator = v => { const mal = compte && /\{\{[^{}\n]{0,30}\}{0,2}/.exec(posaNom(v, 'x')); return mal ? `No entenem «${mal[0].trim()}». Per posar el nom de cadascú, escriu {{nom}}.` : ''; };
 const REGLES = [
   [clauApi, v => compte || /^proj2_[A-Za-z0-9_-]{43}$/.test(v) ? '' : v ? 'Aquesta clau no és vàlida: ha de començar per proj2_ i estar sencera.' : 'Enganxa la teva clau API.'],
   [to, v => desti !== 'una' ? '' : errorCorreu(v)],
-  [assumpte, v => v ? '' : 'Escriu un assumpte.'],
-  [text, v => !v ? 'Escriu el missatge.' : new TextEncoder().encode(v).length > 100000 ? 'El text és massa llarg.' : '']
+  [assumpte, v => !v ? 'Escriu un assumpte.' : claudator(v)],
+  [text, v => !v ? 'Escriu el missatge.' : claudator(v) ? claudator(v) : new TextEncoder().encode(v).length > 100000 ? 'El text és massa llarg.' : '']
 ];
 for (const [el, regla] of REGLES) el.addEventListener('input', () => {
   neteja(); previa();
   if (el.getAttribute('aria-invalid') === 'true') error(el, regla(el.value.trim()));
 });
-$('#posa-nom').addEventListener('click', () => { text.setRangeText('{{nom}}', text.selectionStart, text.selectionEnd, 'end'); text.focus(); neteja(); previa(); });
+$('#posa-nom').addEventListener('click', () => {
+  const abans = text.value.slice(0, text.selectionStart);
+  text.setRangeText((/\S$/.test(abans) ? ' ' : '') + '{{nom}}', text.selectionStart, text.selectionEnd, 'end');
+  text.focus(); text.dispatchEvent(new Event('input'));
+});
 
 /* Què ha passat amb un correu: [color, segell, títol, explicació] */
 const demaAlDia = () => { const m = Math.ceil((86400000 - Date.now() % 86400000) / 60000); return `${Math.floor(m / 60)} h ${m % 60} min`; };
 const CASOS = {
-  acceptat: ['success', 'ACCEPTAT', 'Acceptat i en camí', () => 'El nostre servidor l’ha acceptat. Encara no sabem si ha arribat a la bústia.'],
+  acceptat: ['success', 'ENVIAT', 'Correu enviat', () => 'Ja va de camí.'],
   camps: ['error', 'RETORNAT', 'Hi ha alguna cosa mal escrita', () => 'Revisa l’adreça, l’assumpte i el text.'],
   clau: ['error', 'RETORNAT', 'La clau no és correcta', () => 'Comprova que l’has copiada sencera i que no s’ha anul·lat.'],
   sessio: ['error', 'RETORNAT', 'La sessió ha caducat', () => 'Torna a entrar per continuar.'],
@@ -213,13 +244,13 @@ function mostraResultat(cartes, motiu) {
   if (molts && motiu !== 'acceptat') {
     explica = `${titol}. ${explica}`; kind = 'warning'; segell = 'A MITGES';
     titol = cartes.some(c => c.codi === 'acceptat') ? 'No han sortit tots' : 'No ha sortit cap correu confirmat';
-  } else if (molts) { titol = 'Acceptats i en camí'; explica = 'El nostre servidor els ha acceptat. Encara no sabem si han arribat a les bústies.'; }
+  } else if (molts) { titol = 'Correus enviats'; explica = 'Ja van de camí.'; }
   else if (kind === 'error') explica += ' No ha sortit cap correu.';
   mata.dataset.kind = kind; $('#mata-t').textContent = segell;
   avisa(status, kind, titol, explica);
   if (molts) {
     status.append(crea('ul', {}, ...cartes.map(c => crea('li', {}, crea('span', { textContent: c.qui }),
-      crea('b', { textContent: c.codi === 'acceptat' ? 'Acceptat' : c.codi === 'incert' ? 'No se sap' : 'No ha sortit' })))));
+      crea('b', { textContent: c.codi === 'acceptat' ? 'Enviat' : c.codi === 'incert' ? 'No se sap' : 'No ha sortit' })))));
     if (falten.length && motiu !== 'acceptat') {
       const torna = crea('button', { type: 'button', className: 'pill fosc petit', textContent: falten.length === 1 ? 'Envia el que falta' : `Envia els ${falten.length} que falten` });
       torna.addEventListener('click', () => envia(cartes));

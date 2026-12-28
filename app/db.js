@@ -30,7 +30,10 @@ const ACCOUNTS = `
     nom TEXT NOT NULL, UNIQUE(compte, nom));
   CREATE TABLE IF NOT EXISTS grup_contactes (
     grup INTEGER NOT NULL REFERENCES grups(id) ON DELETE CASCADE,
-    contacte INTEGER NOT NULL REFERENCES contactes(id) ON DELETE CASCADE, PRIMARY KEY(grup, contacte));`;
+    contacte INTEGER NOT NULL REFERENCES contactes(id) ON DELETE CASCADE, PRIMARY KEY(grup, contacte));
+  CREATE TABLE IF NOT EXISTS verificacions (
+    compte TEXT PRIMARY KEY REFERENCES comptes(correu) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE,
+    expira INTEGER NOT NULL, enviats INTEGER NOT NULL, darrer INTEGER NOT NULL);`;
 function openDb(filename = process.env.DB_PATH || defaultPath) {
   const db = new DatabaseSync(filename);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
@@ -42,7 +45,7 @@ async function migrate(filename = process.env.DB_PATH || defaultPath, backupDir 
   const columns = db.prepare('PRAGMA table_info(clients)').all().map(c => c.name);
   const version = db.prepare("SELECT name FROM sqlite_master WHERE name='api_schema'").get()
     ? db.prepare('SELECT max(version) version FROM api_schema').get().version : 0;
-  const accounts = db.prepare("SELECT name FROM sqlite_master WHERE name='grup_contactes'").get();
+  const accounts = db.prepare("SELECT name FROM sqlite_master WHERE name='verificacions'").get();
   if (version >= 2 && accounts) { db.close(); return null; }
   mkdirSync(backupDir, { recursive: true, mode: 0o700 });
   const snapshot = path.join(backupDir, `clients-${Date.now()}-${randomBytes(4).toString('hex')}.db`);

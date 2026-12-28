@@ -157,7 +157,7 @@
   <p class="sub">La Remesa sempre respon amb un número. Aquí tens què vol dir cadascun.</p>
   <div class="taula"><table><thead><tr><th scope="col">Número</th><th scope="col">Què vol dir</th><th scope="col">Què has de fer</th></tr></thead><tbody id="codis"></tbody></table></div>
   <h2>Límits inicials</h2>
-  <div class="limits"><div><b>200</b><span>caràcters a l’assumpte</span></div><div><b>100.000</b><span>bytes de text</span></div><div><b>30</b><span>peticions per minut</span></div><div><b>100</b><span>enviaments al dia (UTC)</span></div></div>
+  <div class="limits"><div><b>200</b><span>caràcters a l’assumpte</span></div><div><b>100.000</b><span>bytes de text</span></div><div><b>30</b><span>peticions per minut</span></div><div><b>50</b><span>enviaments al dia (UTC)</span></div></div>
   <p class="recarrec">A partir d’aquests límits hi pot haver recàrrecs.</p>
   <p class="nota-dev">Cada petició porta un sol destinatari i text pla. El camp <code>remitent</code> és opcional i ha de coincidir amb l’adreça autoritzada. Repetir una petició pot duplicar el correu. <code>GET /api/salut</code> respon si l’API funciona, però no comprova el lliurament.</p>
  </div>
@@ -180,16 +180,28 @@
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-casa"/></svg></span>
   <a class="enllac torna" href="#inici">← Torna a l’inici</a>
   <h1 id="t-registre">Crea un compte</h1>
-  <p class="sub">Revisarem la sol·licitud i autoritzarem el teu remitent abans del primer enviament.</p>
+  <p class="sub">T’enviarem un enllaç per activar-lo i ja podràs escriure.</p>
   <form id="form-registre" novalidate>
    <div class="camp"><label for="r-nom">Nom o organització</label><input id="r-nom" autocomplete="organization" required aria-describedby="r-nom-err"><p class="err" id="r-nom-err"></p></div>
    <div class="camp"><label for="r-correu">Correu electrònic</label><input id="r-correu" type="email" autocomplete="email" required aria-describedby="r-correu-err"><p class="err" id="r-correu-err"></p></div>
-   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda r-us-err"><p class="ajuda" id="r-us-ajuda">Ens ajuda a revisar l'alta.</p><p class="err" id="r-us-err"></p></div>
+   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda r-us-err"><p class="ajuda" id="r-us-ajuda">Ens ajuda a saber per a què serveix La Remesa.</p><p class="err" id="r-us-err"></p></div>
    <div class="camp"><label for="r-clau">Contrasenya</label><input id="r-clau" type="password" autocomplete="new-password" required aria-describedby="r-clau-ajuda r-clau-err"><p class="ajuda" id="r-clau-ajuda">Com a mínim 12 caràcters.</p><p class="err" id="r-clau-err"></p></div>
-   <button class="envia" type="submit">Envia la sol·licitud</button>
+   <button class="envia" type="submit">Crea el compte</button>
    <div class="missatge" id="registre-msg" role="status" aria-live="polite"></div>
   </form>
   <p class="peu">Ja tens compte? <a class="enllac" href="#entra">Inicia la sessió</a></p>
+ </div></div>
+</section>
+<section id="v-confirma" class="acces" data-vista hidden aria-labelledby="t-activa">
+ <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-carta"/></svg></span>
+  <a class="enllac torna" href="#inici">← Torna a l’inici</a>
+  <h1 id="t-activa">Activa el compte</h1>
+  <p class="sub">Escriu la contrasenya que vas triar i ja podràs enviar correus.</p>
+  <form id="form-confirma" novalidate>
+   <div class="camp"><label for="c-clau">Contrasenya</label><input id="c-clau" type="password" autocomplete="current-password" required aria-describedby="c-clau-err"><p class="err" id="c-clau-err"></p></div>
+   <button class="envia" type="submit">Activa el compte</button>
+   <div class="missatge" id="confirma-msg" role="status" aria-live="polite"></div>
+  </form>
  </div></div>
 </section>
 <section id="v-panell" class="panell" data-vista hidden aria-labelledby="t-panell">
@@ -203,7 +215,7 @@
     <div class="camp" id="camp-qui"><label for="a-qui">Per a qui és?</label><select id="a-qui"></select><p class="ajuda" id="a-qui-info"></p></div>
     <div class="camp" id="camp-to"><label for="to">Adreça de correu</label><input id="to" name="destinatari" type="email" maxlength="254" placeholder="persona@exemple.cat" spellcheck="false" autocapitalize="none" aria-describedby="to-err"><p class="err" id="to-err"></p></div>
     <div class="camp"><div class="cap"><label for="subject">Assumpte</label><span class="compta" id="subject-n"></span></div><input id="subject" name="assumpte" maxlength="200" placeholder="Dimarts no hi haurà aigua" aria-describedby="subject-err"><p class="err" id="subject-err"></p></div>
-    <div class="camp"><div class="cap"><label for="text">Missatge</label><span class="compta" id="text-n"></span></div><textarea id="text" name="text" maxlength="25000" placeholder="Escriu el teu avís…" aria-describedby="text-err text-ajuda"></textarea><p class="ajuda" id="text-ajuda"><button class="textual" type="button" id="posa-nom">Insereix el nom</button> i cadascú rebrà el correu amb el seu.</p><p class="err" id="text-err"></p></div>
+    <div class="camp"><div class="cap"><label for="text">Missatge</label><span class="compta" id="text-n"></span></div><textarea id="text" name="text" maxlength="25000" placeholder="Escriu el teu avís…" aria-describedby="text-err text-ajuda"></textarea><p class="ajuda" id="text-ajuda"><button class="textual" type="button" id="posa-nom">Insereix el nom</button> i cadascú rebrà el correu amb el que tens a «Contactes i grups».</p><p class="ajuda" id="avis-nom" role="status"></p><p class="err" id="text-err"></p></div>
     <button class="envia" type="submit" id="enviar">Envia el correu</button>
     <div class="missatge" id="status" role="status" aria-live="polite" tabindex="-1"></div>
    </form>

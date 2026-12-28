@@ -28,6 +28,15 @@ export function errorCorreu(v) {
   return 'Aquest correu no és vàlid. Ha de ser com persona@exemple.cat.';
 }
 
+// Posa el nom de cada persona allà on hi ha {{nom}}. També entén {{ Nom }}, {{name}}, {nom} o [nom].
+const NOM = '(?:\\{\\{?|\\[\\[?)\\s*(?:nom|name|nombre)\\s*(?:\\}\\}?|\\]\\]?)';
+export const teNom = t => new RegExp(NOM, 'i').test(t);
+export function posaNom(t, nom) {
+  if (nom) return t.replace(new RegExp(NOM, 'gi'), () => nom);
+  // Sense nom, que no quedi «Hola , demà» ni una coma al principi de la línia.
+  return t.replace(new RegExp('^' + NOM + '[ ,:]*(.?)', 'gim'), (_, lletra) => lletra.toUpperCase()).replace(new RegExp(' ?' + NOM, 'gi'), '');
+}
+
 export function error(el, msg) {
   $('#' + el.id + '-err').textContent = msg;
   el.setAttribute('aria-invalid', String(!!msg));
