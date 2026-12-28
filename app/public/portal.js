@@ -30,7 +30,7 @@ function encamina() {
 }
 function capcalera() {
   const dins = !!compte;
-  $('#salutacio').textContent = dins ? 'Hola, ' + compte.nom.split(' ')[0] : '';
+  $('#salutacio').replaceChildren(...(dins ? ['Hola, ' + compte.nom.split(' ')[0], crea('small', { textContent: compte.organitzacio })] : []));
   $('#nav-fora').hidden = $('#nav-sec').hidden = $('#obre-menu').hidden = $('#cal-compte').hidden = dins;
   $('#nav-dins').hidden = $('#menu-compte').hidden = $('#bloc-clau').hidden = !dins;
 }
@@ -57,6 +57,7 @@ function tancaSessio() { compte = null; agenda.buida(); }
 const REGLES_ENTRA = [[$('#e-correu'), errorCorreu], [$('#e-clau'), v => v ? '' : 'Escriu la contrasenya.']];
 const REGLES_REGISTRE = [
   [$('#r-nom'), v => !v ? 'Escriu el teu nom i cognoms.' : !/\S\s+\S/.test(v) ? 'Falta el cognom: escriu el nom i els cognoms.' : v.length > 120 ? 'El nom és massa llarg: hi caben 120 caràcters.' : ''],
+  [$('#r-org'), v => v.length > 120 ? 'El nom de l’organització és massa llarg: hi caben 120 caràcters.' : ''],
   [$('#r-correu'), errorCorreu],
   [$('#r-us'), v => !v ? 'Explica breument què enviaràs.' : v.length > 300 ? 'El text és massa llarg: hi caben 300 caràcters.' : ''],
   [$('#r-clau'), v => !v ? 'Escriu una contrasenya.' : v.length < 12 ? `La contrasenya és massa curta: en té ${v.length} i n’ha de tenir 12 o més.` : v.length > 200 ? 'La contrasenya és massa llarga: hi caben 200 caràcters.' : '']
@@ -86,7 +87,7 @@ $('#form-registre').addEventListener('submit', async e => {
   if (!comprova(REGLES_REGISTRE)) return;
   msg.replaceChildren(); ocupat(b, 'Creant el compte…');
   try {
-    const r = await api('POST', '/registre', { nom: nom.value, correu: correu.value.trim(), us: us.value, contrasenya: clau.value });
+    const r = await api('POST', '/registre', { nom: nom.value, organitzacio: $('#r-org').value, correu: correu.value.trim(), us: us.value, contrasenya: clau.value });
     if (r.ok) { const on = correu.value.trim(); e.target.reset(); avisa(msg, 'success', 'Mira el teu correu', `Hem enviat un enllaç a ${on} per activar el compte. Si no el trobes, mira a la brossa. Si ja tenies compte, inicia la sessió.`); }
     else if (r.estat === 429) avisa(msg, ...MASSA);
     else if (r.estat === 400) avisa(msg, 'error', 'No s’ha pogut crear el compte', 'Hi ha alguna dada que no és vàlida. Revisa el formulari.');

@@ -11,7 +11,7 @@ try {
   db = openDb();
   const compte = db.prepare('SELECT client FROM comptes WHERE correu=?').get(correu);
   if (accio === 'llista') {
-    for (const c of db.prepare('SELECT correu,nom,us FROM comptes WHERE client IS NULL ORDER BY creat').all()) console.log(JSON.stringify(c));
+    for (const c of db.prepare('SELECT correu,nom,organitzacio,us FROM comptes WHERE client IS NULL ORDER BY creat').all()) console.log(JSON.stringify(c));
   } else if (!compte) throw new Error();
   else if (accio === 'aprova') {
     if (compte.client || !/^[a-zA-Z0-9_.@-]{1,128}$/.test(client) || client === GRANT_USER) throw new Error();

@@ -185,8 +185,9 @@
   <p class="sub">T’enviarem un enllaç per activar-lo i ja podràs escriure.</p>
   <form id="form-registre" novalidate>
    <div class="camp"><label for="r-nom">Nom i cognoms</label><input id="r-nom" autocomplete="name" placeholder="Marta Puig Serra" required aria-describedby="r-nom-err"><p class="err" id="r-nom-err"></p></div>
+   <div class="camp"><label for="r-org">Organització (opcional)</label><input id="r-org" autocomplete="organization" placeholder="Comunitat del carrer Nou" aria-describedby="r-org-ajuda r-org-err"><p class="ajuda" id="r-org-ajuda">Diverses persones de la mateixa organització poden tenir cadascuna el seu compte.</p><p class="err" id="r-org-err"></p></div>
    <div class="camp"><label for="r-correu">Correu electrònic</label><input id="r-correu" type="email" autocomplete="email" required aria-describedby="r-correu-err"><p class="err" id="r-correu-err"></p></div>
-   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda r-us-err"><p class="ajuda" id="r-us-ajuda">Si és per a una organització, digues també quina.</p><p class="err" id="r-us-err"></p></div>
+   <div class="camp"><label for="r-us">Què enviaràs?</label><input id="r-us" placeholder="Avisos de la comunitat de veïns" required aria-describedby="r-us-ajuda r-us-err"><p class="ajuda" id="r-us-ajuda">Per exemple, avisos als veïns o confirmacions de comandes.</p><p class="err" id="r-us-err"></p></div>
    <div class="camp"><label for="r-clau">Contrasenya</label><input id="r-clau" type="password" autocomplete="new-password" required aria-describedby="r-clau-ajuda r-clau-err"><p class="ajuda" id="r-clau-ajuda">Com a mínim 12 caràcters.</p><p class="err" id="r-clau-err"></p></div>
    <button class="envia" type="submit">Crea el compte</button>
    <div class="missatge" id="registre-msg" role="status" aria-live="polite"></div>

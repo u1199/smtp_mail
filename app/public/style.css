@@ -41,6 +41,7 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 .marca:is(:hover,:focus-visible) svg{transform:translateY(5px) rotate(-6deg) scale(1.04)}.marca:is(:hover,:focus-visible) .l-solapa{transform:scaleY(-.75)}.marca:is(:hover,:focus-visible) .l-carta{transform:translateY(-10px)}
 #nav-sec{display:flex;margin-inline-start:auto}#nav-sec a{text-decoration:none;font-size:15px;font-weight:550;padding:11px 14px;border-radius:999px}#nav-sec a:hover{background:var(--red2)}
 .compte{display:flex;gap:8px;align-items:center}#nav-dins{margin-inline-start:auto}.qui{font-size:15px;font-weight:600;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qui small{display:block;font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;text-align:end}.qui small:empty{display:none}
 .carregant header .wrap>:not(.marca),.carregant-vista main,.carregant-vista footer{visibility:hidden}.carregant-vista body{background:var(--rosa)}
 
 /* ---- portada ---- */

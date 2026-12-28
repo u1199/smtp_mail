@@ -45,7 +45,7 @@ test('comptes: registre pendent, revisió de l’operador i inici de sessió', a
   assert.equal((await f.entra('ningu@example.test')).status, 401);
   const r = await f.entra();
   assert.match(r.galeta, /^__Host-sessio=.*HttpOnly.*Secure.*SameSite=Strict/);
-  assert.deepEqual(r.cos.compte, { correu: CORREU, nom: 'Persona Prova', remitent: 'avisos@example.test', actiu: true, clau: false });
+  assert.deepEqual(r.cos.compte, { correu: CORREU, nom: 'Persona Prova', organitzacio: '', remitent: 'avisos@example.test', actiu: true, clau: false });
   assert.equal((await f.crida('GET', '/', {}, r.sessio)).cos.compte.correu, CORREU);
   await f.crida('DELETE', '/sessio', {}, r.sessio);
   assert.equal((await f.crida('GET', '/', {}, r.sessio)).cos.compte, null);
@@ -301,4 +301,22 @@ test('portal: en recarregar no es veu la portada, saluda pel nom i demana els co
   await page.reload(); await page.locator('#t-panell').waitFor();
   assert.deepEqual(await page.evaluate(() => window.vist), []);
   assert.equal(await page.title(), 'La Remesa'); assert.equal((await fetch(f.base + '/icona.svg')).headers.get('content-type'), 'image/svg+xml');
+});
+test('comptes: dues persones de la mateixa organització tenen comptes, clients i contactes separats', async t => {
+  const f = await fixture(t), sessions = [];
+  for (const [correu, nom] of [['marta@example.test', 'Marta Puig'], ['joan@example.test', 'Joan Serra']]) {
+    assert.equal((await f.crida('POST', '/registre', { correu, nom, organitzacio: ' Comunitat Nou ', us: 'Avisos', contrasenya: CONTRASENYA })).status, 202);
+    const r = await f.crida('POST', '/confirma', { token: f.enllac(), contrasenya: CONTRASENYA });
+    assert.equal(r.cos.compte.nom, nom); assert.equal(r.cos.compte.organitzacio, 'Comunitat Nou'); sessions.push(r.galeta.split(';')[0]);
+  }
+  assert.deepEqual(f.db.prepare("SELECT client FROM comptes WHERE organitzacio='Comunitat Nou' ORDER BY client").all().map(c => c.client), ['joan', 'marta']);
+  await f.crida('PUT', '/agenda', { versio: 0, contactes: [{ id: 1, nom: 'A', correu: 'a@example.test' }], grups: [] }, sessions[0]);
+  assert.equal((await f.crida('GET', '/agenda', {}, sessions[1])).cos.contactes.length, 0);
+});
+test('migració: un compte ja desplegat rep la columna organització sense perdre res', async t => {
+  const f = await fixture(t); await f.alta();
+  f.db.exec('ALTER TABLE comptes DROP COLUMN organitzacio');
+  const abans = f.db.prepare('SELECT * FROM comptes').all(), filename = f.db.location();
+  assert.ok(await migrate(filename)); assert.equal(await migrate(filename), null);
+  assert.deepEqual({ ...f.db.prepare('SELECT * FROM comptes').get() }, { ...abans[0], organitzacio: '' });
 });

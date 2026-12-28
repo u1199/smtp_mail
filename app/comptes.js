@@ -15,7 +15,7 @@ const text = (v, max, min = 1) => typeof v === 'string' && v.trim().length >= mi
 function createAccounts({ db, limited, deliver, now, portal, remitent }) {
   const router = express.Router();
   const massa = res => res.set('Retry-After', '60').status(429).json({ codi: 'minut', error: 'Massa peticions. Torna-ho a provar més tard.' });
-  const perfil = c => ({ correu: c.correu, nom: c.nom, remitent: c.authorized_from, actiu: !!c.active, clau: !!c.clau_visible && !!c.api_key_hash });
+  const perfil = c => ({ correu: c.correu, nom: c.nom, organitzacio: c.organitzacio, remitent: c.authorized_from, actiu: !!c.active, clau: !!c.clau_visible && !!c.api_key_hash });
 
   router.use((req, res, next) => {
     if (limited('portal:' + req.ip, 240)) return massa(res);
@@ -51,8 +51,8 @@ function createAccounts({ db, limited, deliver, now, portal, remitent }) {
 
   router.post('/registre', async (req, res) => {
     if (limited('registre:' + req.ip, 5)) return massa(res);
-    const { correu, nom, us, contrasenya } = req.body;
-    if (!mailbox(correu) || !text(nom, 120) || !/\S\s+\S/.test(nom) || !text(us, 300) || !text(contrasenya, 200, 12)) return res.status(400).json({ error: 'Revisa les dades del formulari.' });
+    const { correu, nom, organitzacio = '', us, contrasenya } = req.body;
+    if (!mailbox(correu) || !text(nom, 120) || !/\S\s+\S/.test(nom) || !text(organitzacio, 120, 0) || !text(us, 300) || !text(contrasenya, 200, 12)) return res.status(400).json({ error: 'Revisa les dades del formulari.' });
     db.prepare('DELETE FROM comptes WHERE client IS NULL AND creat < ?').run(now() - 7 * DIA);
     if (db.prepare('SELECT count(*) n FROM comptes WHERE client IS NULL').get().n >= MAX_PENDENTS) return res.status(503).json({ error: 'Ara no podem rebre més sol·licituds.' });
     // La mateixa resposta tant si el correu ja té compte com si no.
@@ -60,8 +60,8 @@ function createAccounts({ db, limited, deliver, now, portal, remitent }) {
     const compte = db.prepare('SELECT client FROM comptes WHERE correu=?').get(id);
     if (!compte?.client && potEnviar(id)) {
       // Mentre no s'ha confirmat, val l'última sol·licitud: el primer que escriu una adreça no se la pot quedar.
-      db.prepare(`INSERT INTO comptes(correu,nom,us,hash,creat) VALUES(?,?,?,?,?)
-        ON CONFLICT(correu) DO UPDATE SET nom=excluded.nom, us=excluded.us, hash=excluded.hash, creat=excluded.creat`).run(id, nom.trim(), us.trim(), hash, now());
+      db.prepare(`INSERT INTO comptes(correu,nom,organitzacio,us,hash,creat) VALUES(?,?,?,?,?,?)
+        ON CONFLICT(correu) DO UPDATE SET nom=excluded.nom, organitzacio=excluded.organitzacio, us=excluded.us, hash=excluded.hash, creat=excluded.creat`).run(id, nom.trim(), organitzacio.trim(), us.trim(), hash, now());
       if (!await enviaEnllac(id)) return res.status(503).json({ error: 'Ara no podem enviar el correu de confirmació.' });
     }
     res.status(202).json({ estat: 'pendent' });

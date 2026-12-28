@@ -63,7 +63,7 @@ Obrir `/#prova`, introduir clau, destinatari controlat, assumpte i text i préme
 
 | Ruta | Funció |
 |---|---|
-| `POST /registre` | Alta `{correu, nom, us, contrasenya}`; envia un enllaç de confirmació (24 hores) |
+| `POST /registre` | Alta `{correu, nom, organitzacio, us, contrasenya}` (nom i cognoms; l’organització és opcional); envia un enllaç de confirmació (24 hores) |
 | `POST /confirma` | `{token, contrasenya}`: activa el compte, li crea un client propi i obre la sessió |
 | `POST /sessio`, `DELETE /sessio`, `GET /` | Entrar, sortir i dades del compte |
 | `POST /clau`, `DELETE /clau` | Crear o anul·lar la clau API. La nova es mostra un sol cop i substitueix l’anterior |

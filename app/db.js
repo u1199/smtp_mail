@@ -19,7 +19,7 @@ function passwordMatches(password, stored) {
 const ACCOUNTS = `
   CREATE TABLE IF NOT EXISTS comptes (
     correu TEXT PRIMARY KEY, nom TEXT NOT NULL, us TEXT NOT NULL, hash TEXT NOT NULL, creat INTEGER NOT NULL,
-    client TEXT UNIQUE REFERENCES clients(usuari), clau_visible INTEGER NOT NULL DEFAULT 0, versio INTEGER NOT NULL DEFAULT 0);
+    client TEXT UNIQUE REFERENCES clients(usuari), clau_visible INTEGER NOT NULL DEFAULT 0, versio INTEGER NOT NULL DEFAULT 0, organitzacio TEXT NOT NULL DEFAULT '');
   CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY, compte TEXT NOT NULL REFERENCES comptes(correu) ON DELETE CASCADE, expira INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS contactes (
@@ -45,7 +45,7 @@ async function migrate(filename = process.env.DB_PATH || defaultPath, backupDir 
   const columns = db.prepare('PRAGMA table_info(clients)').all().map(c => c.name);
   const version = db.prepare("SELECT name FROM sqlite_master WHERE name='api_schema'").get()
     ? db.prepare('SELECT max(version) version FROM api_schema').get().version : 0;
-  const accounts = db.prepare("SELECT name FROM sqlite_master WHERE name='verificacions'").get();
+  const deComptes = db.prepare('PRAGMA table_info(comptes)').all().map(c => c.name), accounts = deComptes.includes('organitzacio');
   if (version >= 2 && accounts) { db.close(); return null; }
   mkdirSync(backupDir, { recursive: true, mode: 0o700 });
   const snapshot = path.join(backupDir, `clients-${Date.now()}-${randomBytes(4).toString('hex')}.db`);
@@ -73,7 +73,9 @@ async function migrate(filename = process.env.DB_PATH || defaultPath, backupDir 
       day TEXT NOT NULL, expires INTEGER NOT NULL, used_by TEXT);
       CREATE INDEX smtp_admissions_expiry ON smtp_admissions(expires);
       INSERT INTO api_schema VALUES(2);`);
-    db.exec(ACCOUNTS + ' COMMIT;');
+    db.exec(ACCOUNTS);
+    if (deComptes.length && !accounts) db.exec("ALTER TABLE comptes ADD COLUMN organitzacio TEXT NOT NULL DEFAULT ''");
+    db.exec('COMMIT');
     return snapshot;
   } catch (error) { if (db.isTransaction) db.exec('ROLLBACK'); throw error; }
   finally { db.close(); }
