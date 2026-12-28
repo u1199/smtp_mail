@@ -120,7 +120,7 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 
 .final{background:var(--red);color:#fff;overflow:hidden}.final .wrap{position:relative;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
 .final h2{max-width:15ch}.final .accions{margin:0}
-footer{background:var(--nit);color:#dcc4da;padding:34px max(5vw,20px) 90px;font-size:15px}
+footer{background:var(--nit);color:#dcc4da;padding:14px max(5vw,20px);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px 40px;flex-wrap:wrap}
 
 /* ---- accés ---- */
