@@ -162,6 +162,13 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
   await page.locator('#c-clau').fill(CONTRASENYA); await page.locator('#form-confirma button').click(); await page.locator('#t-panell').waitFor();
   assert.equal(await page.locator('#remitent').textContent(), 'avisos@example.test');
   assert.equal(await page.locator('#api-key').isVisible(), false);
+  // Amb la sessió iniciada, res no convida a crear un compte ni a entrar, i sempre es pot tornar.
+  for (const vista of ['inici', 'dev', 'panell', 'gent', 'historial']) {
+    await page.goto(f.base + '/#' + vista); await page.locator('#menu-compte').waitFor();
+    assert.equal(await page.locator('a[href="#registre"]:visible, a[href="#entra"]:visible').count(), 0, vista);
+    if (vista !== 'inici') assert.equal(await page.locator('.torna:visible').getAttribute('href'), '#inici', vista);
+  }
+  await page.goto(f.base + '/#inici'); await page.locator('.hero a[href="#panell"]').click(); await page.locator('#t-panell').waitFor();
   // Un grup, amb text que sembla HTML: s'ha de veure tal com és.
   await page.goto(f.base + '/#gent');
   await page.locator('#g-nom').fill('<img src=x>'); await page.locator('#nou-grup button').click();
@@ -412,7 +419,8 @@ test('portal: adjunta una foto gran reduïda, l’envia a un grup i surt a l’h
     g.putImageData(d, 0, 0); return c.toDataURL('image/png').split(',')[1];
   }), 'base64');
   assert.ok(foto.length > 5 * 1024 * 1024);
-  await page.locator('#fitxers').setInputFiles([{ name: 'festa.png', mimeType: 'image/png', buffer: foto }, { name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, { name: 'joc.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
+  await page.locator('#fotos').setInputFiles({ name: 'festa.png', mimeType: 'image/png', buffer: foto }); await page.locator('#adjunts li').waitFor();
+  await page.locator('#fitxers').setInputFiles([{ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, { name: 'joc.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
   await page.locator('#adjunts li').nth(1).waitFor();
   assert.deepEqual(await page.locator('#p-adjunts li').allTextContents(), ['festa.jpg', 'programa.pdf']);
   assert.match(await page.locator('#fitxers-err').textContent(), /joc\.exe/);

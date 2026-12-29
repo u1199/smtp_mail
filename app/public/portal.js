@@ -56,13 +56,13 @@ function encamina() {
   else scrollTo({ top: 0, behavior: 'instant' });
   if (['entra', 'registre', 'confirma'].includes(vista)) $(`#v-${vista} input`).focus({ preventScroll: true });
 }
-// Canvia la capçalera segons si hi ha sessió.
+// Canvia el que es veu segons si hi ha sessió: data-dins és per a qui ha entrat i data-fora, per a qui no.
 function capcalera() {
   const dins = Boolean(compte);
   $('#salutacio').replaceChildren();
   if (dins) $('#salutacio').append('Hola, ' + compte.nom.split(' ')[0], crea('small', { textContent: compte.organitzacio }));
-  $('#nav-fora').hidden = $('#nav-sec').hidden = $('#obre-menu').hidden = $('#cal-compte').hidden = dins;
-  $('#nav-dins').hidden = $('#menu-compte').hidden = $('#bloc-clau').hidden = !dins;
+  document.querySelectorAll('[data-dins]').forEach(el => { el.hidden = !dins; });
+  document.querySelectorAll('[data-fora]').forEach(el => { el.hidden = dins; });
 }
 // Va a una pantalla. Si ja hi és, la torna a preparar.
 function ves(h) {
@@ -239,7 +239,7 @@ function preparaEscriure() {
   if (dins) { titol = 'Escriu un correu'; remitent = compte.remitent; }
   $('#t-panell').textContent = titol;
   $('#remitent').textContent = $('#p-de').textContent = remitent;
-  $('#camp-clau').hidden = $('#torna-dev').hidden = dins;
+  $('#camp-clau').hidden = dins;
   $('#camp-qui').hidden = $('#text-ajuda').hidden = !dins;
 
   if (!dins || !agenda.grup(desti)) desti = 'una';
