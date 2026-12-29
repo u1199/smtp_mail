@@ -172,6 +172,9 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
   assert.equal(await page.locator('#persones li').count(), 2);
   await page.locator('#escriu-grup').click();
   await page.locator('#subject').fill('Avís'); await page.locator('#text').fill('Hola {{nom}}, demà no hi ha aigua.');
+  // La vista prèvia d'un grup diu el grup, no el correu de la primera persona.
+  assert.equal(await page.locator('#p-per').textContent(), 'Grup «<img src=x>» (2 persones)');
+  assert.equal(await page.locator('#p-text').textContent(), 'Hola [nom], demà no hi ha aigua.');
   await page.locator('#send-form button[type="submit"]').click();
   await page.locator('#status[data-kind="success"]').waitFor();
   assert.deepEqual(f.correus().map(m => [m.to, m.text]), [['marta@example.test', 'Hola Marta Puig, demà no hi ha aigua.'], ['joan@example.test', 'Hola, demà no hi ha aigua.']]);

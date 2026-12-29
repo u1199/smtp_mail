@@ -273,6 +273,13 @@ function avisSenseNom(qui) {
   if (desti === 'una') return 'Aquesta adreça no té nom a «Contactes i grups»: el correu sortirà sense.';
   return `${compta(senseNom, 'persona no té', 'persones no tenen')} nom a «Contactes i grups»: el seu correu sortirà sense.`;
 }
+// El «Per a» de la vista prèvia: el nom del grup o, si només n'hi ha una, la persona.
+function perA(qui) {
+  if (!qui.length) return '';
+  if (desti !== 'una') return `Grup «${agenda.grup(desti).nom}» (${compta(qui.length, 'persona', 'persones')})`;
+  if (qui[0].nom) return `${qui[0].nom} (${qui[0].correu})`;
+  return qui[0].correu;
+}
 // Escriu un valor a la vista prèvia, o un text gris si encara és buit.
 function posaPrevia(el, valor, siEsBuit) {
   el.textContent = valor || siEsBuit;
@@ -287,15 +294,15 @@ function comptador(camp, max) {
 }
 // Actualitza la vista prèvia, els avisos i els comptadors de lletres.
 function previa() {
-  const qui = destins(), primer = qui[0];
+  const qui = destins();
+  let exemple = qui[0];
+  if (desti !== 'una') exemple = { nom: '[nom]' }; // en un grup, el nom canvia a cada correu
   $('#camp-to').hidden = desti !== 'una';
   $('#a-qui-info').textContent = infoGrup(qui);
   $('#avis-nom').textContent = avisSenseNom(qui);
-  let per = primer?.correu;
-  if (primer?.nom) per = `${primer.nom} (${primer.correu})`;
-  posaPrevia($('#p-per'), per, 'Encara ningú');
-  posaPrevia($('#p-assumpte'), ambNom(assumpte.value, primer), 'Sense assumpte');
-  posaPrevia($('#p-text'), ambNom(text.value, primer), 'El text apareixerà aquí.');
+  posaPrevia($('#p-per'), perA(qui), 'Encara ningú');
+  posaPrevia($('#p-assumpte'), ambNom(assumpte.value, exemple), 'Sense assumpte');
+  posaPrevia($('#p-text'), ambNom(text.value, exemple), 'El text apareixerà aquí.');
   comptador(assumpte, 200);
   comptador(text, 25000);
 }
