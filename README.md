@@ -165,7 +165,7 @@ nohup bash deploy.sh --apply > /root/backups/deploy-$(date +%F-%H%M).log 2>&1 &
 ```
 
 - `--check` mira si es pot desplegar i què canviaria de la configuració de Haraka. No toca res.
-- `--apply` fa una còpia de seguretat, atura la web i el correu, instal·la la versió nova, la comprova i ho torna a engegar. Ha acabat quan el registre diu `Cloud MVP deployed`.
+- `--apply` fa una còpia de seguretat, atura la web i el correu, instal·la la versió nova, la comprova i ho torna a engegar. Ha acabat quan el registre diu `OK: desplegat`.
 - **Si falla,** deixa els serveis tancats i diu en quina fase s'ha aturat. No s'ha de tornar a llançar sense revisar-ho: vegeu la [guia d'instal·lació i recuperació](docs/INSTALLACIO.md).
 
 `deploy.sh` actualitza un servidor que ja té Haraka funcionant. No n'instal·la un des de zero.

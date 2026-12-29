@@ -16,7 +16,6 @@ npm test
 cd ..
 bash -n deploy.sh
 python3 -m unittest discover -s deploy/tests -v
-bash deploy.sh --plan
 ```
 
 Linux CI usa `npx playwright install --with-deps chromium`. Windows necessita Git Bash al camí estàndard o `BASH_PATH`. No executar el desplegament de producció sobre les dades de prova.
@@ -69,7 +68,7 @@ El directori de DB es gestiona des del desplegador (2770, grup `proj2-data`, fit
 Abans del canvi: confirmar DNS A/AAAA dels dos noms, accés públic als ports 80/443, SSH de recuperació, espai lliure i revisió del commit. No crear AAAA si no hi ha IPv6 funcional. No cal enviar missatges per desplegar.
 
 1. Obtenir la branca aprovada en un worktree separat de `/root/correu_smtp`, sense `reset --hard` ni substituir canvis del company. Fer `git fetch origin`, comprovar el commit remot i crear un worktree nou detached al commit net explícitament aprovat; no canviar master del checkout original ni reutilitzar un directori brut.
-2. Executar `sudo bash deploy.sh --check` i revisar `--plan`.
+2. Executar `sudo bash deploy.sh --check` i llegir els passos al principi de `deploy.sh`.
 3. Executar `sudo bash deploy.sh --apply`. Verifica un snapshot privat abans de mutar runtime. **Instal·la el hook acotat d’Haraka abans dels paquets i de qualsevol invocació Certbot, inclosa `certonly`**. Instal·la nginx/Certbot si falten. Després posa una barrera persistent `ConditionPathExists` als dos serveis i els atura, tancant les sessions antigues abans de canviar versions. Reutilitza els comptes de servei existents; prepara release API i runtime SMTP immutables, migra 1→2 amb backup i conserva credencials/consum. Canvia plugins, runtime i unitats amb admissió tancada. Comprova esquema, còpies de plugins, versions i accés SQLite amb els dos UID; només aleshores obre la barrera, inicia Haraka i després l’API.
 4. Publica HTTP-01 via webroot; reutilitza certificat web vàlid que cobreixi `laremesa.es` o n’emet un separat. Reconfigura amb `certbot reconfigure --webroot`, sense regenerar el certificat SMTP. El nou hook ja és actiu; comprova línia i canvis abans de reiniciar SMTP. Valida nginx abans de recarregar.
 5. Executa dry-run de les dues línies sense `--run-deploy-hooks` i amb `--no-directory-hooks`, activa `certbot.timer`, verifica HTTPS local amb nom real i escoltes.

@@ -1,35 +1,23 @@
 #!/bin/bash
 # Actualitza el servidor (Haraka, web i nginx) amb el codi d'aquesta carpeta.
-#   bash deploy.sh --plan    explica els passos. No toca res.
 #   bash deploy.sh --check   mira si es pot desplegar i què canviaria de la configuració. No toca res.
 #   bash deploy.sh --apply   desplega.
+#
+# Passos de --apply:
+#   1. Comprova el servidor i fa una còpia de seguretat.
+#   2. Atura l'API i Haraka, i prepara la versió nova en una carpeta a part.
+#   3. Actualitza la base de dades, els plugins i la configuració de Haraka, i ho comprova.
+#   4. Engega Haraka i l'API, i posa a punt nginx i els certificats.
+#   5. Comprova que la web respon i que els certificats es podran renovar.
+# No toca els clients, les contrasenyes, les claus DKIM ni la cua de correus.
 # Si alguna cosa falla, s'atura, deixa els serveis tancats i guarda en quina fase ha fallat.
 set -Eeuo pipefail
 cd "$(dirname "$0")"
 source deploy/certificate.sh  # cert_covers: un certificat serveix per a aquest domini?
 source deploy/failure.sh      # checkpoint i deployment_failed
 source deploy/activation.sh   # admission_begin i admission_open: tancar i obrir els serveis
-mode=${1:---plan}
-if [[ "$mode" == --plan ]]; then
-  cat <<'PLAN'
-Cloud MVP plan (no changes made):
-  1. Check Node >=22.16, active Haraka, DB, listeners and certificate.
-  2. Verify private online SQLite/config/certificate backups and record checkpoints.
-  3. Scope Haraka hook BEFORE package/Certbot operations; install prerequisites.
-  4. Persist admission gate and stop API + Haraka; prepare immutable API/SMTP runtime.
-  5. Migrate SQLite, install matching plugins/runtime and verify both service UIDs before reopening.
-  6. Install Haraka config from base-haraka/config (never queue_dir, keys or certificates).
-  7. Start matching Haraka then API; failures gate/stop both. Configure nginx HTTP ACME webroot.
-  8. Reuse valid laremesa.es certificate or issue only that web certificate.
-  9. Reconfigure SMTP renewal to webroot; scoped deploy hooks; nginx HTTPS reload.
- 10. Check local HTTPS/API/listeners and certbot renew --dry-run (no deploy hooks).
-Preserves clients, secrets, DKIM, SMTP certificate, queue, Mailpit and its messages.
-Requires existing cloud SMTP installation. No bootstrap or firewall removal.
-Failure records the last phase and blocks blind re-execution; no live data auto-restore.
-PLAN
-  exit 0
-fi
-[[ "$mode" == --check || "$mode" == --apply ]] || { echo 'Usage: deploy.sh --plan|--check|--apply' >&2; exit 1; }
+mode=${1:-}
+[[ "$mode" == --check || "$mode" == --apply ]] || { echo 'Ús: deploy.sh --check | --apply' >&2; exit 1; }
 [[ $EUID -eq 0 ]] || { echo 'Run as root.' >&2; exit 1; }
 
 haraka=/opt/proj2-lab/haraka
@@ -74,7 +62,7 @@ fi
 for f in "${config_files[@]}"; do
   if ! diff -uN "$haraka/config/$f" "base-haraka/config/$f"; then echo "Haraka config will change: $f"; fi
 done
-if [[ "$mode" == --check ]]; then echo 'Cloud preconditions OK (read-only).'; exit 0; fi
+if [[ "$mode" == --check ]]; then echo 'OK: el servidor està a punt.'; exit 0; fi
 
 # ---------- preparació i còpia de seguretat ----------
 
@@ -290,4 +278,4 @@ curl -fsS --resolve laremesa.es:443:127.0.0.1 https://laremesa.es/api/salut >/de
 rm /var/lib/proj2-deploy/incomplete
 bash deploy.sh --check
 python3 deploy/snapshot.py mark "$backup" complete success
-echo "Cloud MVP deployed. Backup: $backup. Verify public ports and browser separately. No message was sent."
+echo "OK: desplegat. Còpia de seguretat: $backup"

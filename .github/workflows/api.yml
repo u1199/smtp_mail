@@ -38,7 +38,6 @@ jobs:
           bash -n deploy/activation.sh
           bash -n deploy/tests/linux_rehearsal.sh
           sh -n deploy/renew-haraka.sh
-          bash deploy.sh --plan
       - name: Validate nginx and systemd without deployment
         run: |
           sudo apt-get update -qq
