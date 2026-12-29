@@ -1,46 +1,184 @@
-# La Remesa · SMTP transaccional i API
+# La Remesa
 
-**27/12/2026: FASES 1 i 1B desplegades amb aprovació, revisió `9457421` (arbre aprovat `e9dd324`).** PR #5 fusionada, SQLite 2, activació coordinada, dependències corregides i preservació de dades verificada. HTTPS/STARTTLS/AUTH comprovats sense enviar correu extern. [Resultats i prova manual del panell](docs/DESPLEGAMENT_POLITICA_2026-12-27.md). FASE 2 no iniciada.
+**La Remesa és un servei per enviar avisos per correu.** Serveix, per exemple, perquè una comunitat de veïns avisi d'un tall d'aigua o perquè un restaurant confirmi una reserva. Es pot fer servir de dues maneres:
 
-El text següent conserva les evidències i la preparació dels increments anteriors; les mencions a FASE 1/1B «no desplegada» queden superades per la finestra autoritzada anterior.
+- **des de la web**, [laremesa.es](https://laremesa.es): crees un compte, hi apuntes els contactes i escrius;
+- **des d'un altre programa**, amb una clau API: el programa demana l'enviament i el correu surt sol.
 
+D'això se'n diu *correu transaccional*: correus que s'envien a una persona concreta perquè ha passat alguna cosa.
 
-Increment PROJ2 de CMXSI amb Haraka existent, API Express/SQLite i panell HTML/CSS/JS. **Revisió `04592a4` desplegada amb autorització al cloud el 26/12/2026: [panell HTTPS](https://laremesa.es/).** Salut pública, SMTP intern AUTH/STARTTLS i renovacions dry-run verificats sense enviar correu extern. La prova real posterior del 26/12 acredita panell → API → Haraka → Gmail: missatge rebut a Spam. Clau incorrecta rebutjada i clau vàlida acceptada; 401/200 esperats segons contracte. Sense capçaleres originals no s’afirma SPF/DKIM/DMARC PASS. El Mail-tester 10/10 històric correspon a una altra prova.
+El servidor de correu és nostre: no contractem cap servei d'enviament. Fem servir [Haraka](https://haraka.github.io/) com a motor SMTP i hem fet la resta: els comptes, els permisos, els límits, l'API i la web.
 
-```text
-Portal / aplicació → HTTPS nginx → Express 127.0.0.1:3000
-                                      ↓ SQLite: client, clau, remitent, quota
-                                      → STARTTLS + AUTH efímer atribuït → Haraka → cua SMTP
+Projecte PROJ2 de CMXSI, Universitat de Girona.
+
+## Com funciona
+
+```mermaid
+flowchart LR
+  P[Persona amb el navegador] -->|HTTPS| N[nginx]
+  A[Altres programes] -->|HTTPS + clau API| N
+  N --> W[Web i API<br>Node + Express]
+  W -->|SMTP xifrat| H[Haraka]
+  W <--> D[(SQLite)]
+  H <--> D
+  H -->|SMTP + signatura DKIM| G[Gmail, Outlook...]
 ```
 
-- `POST /api/enviar`: Bearer API key amb hash, validació, remitent autoritzat i límits; 200 només després d’acceptació SMTP.
-- `GET /api/salut`: salut bàsica de l’API/SQLite.
-- `/`: formulari de demostració sense persistència de la clau.
-- Migració additiva repetible amb backup, alta sense reemplaçar clients, rotació/revocació i suspensió.
-- Compte SMTP intern separat, TLS amb verificació de CA i nom, secrets fora de Git.
-- Fitxers systemd/nginx, renovació webroot i desplegament incremental amb backups.
+| Peça | Què fa |
+|---|---|
+| **nginx** | És la porta d'entrada. Posa l'HTTPS i passa les peticions a la web. |
+| **Web i API** (`app/`) | Ensenya les pantalles, gestiona els comptes i decideix si un correu es pot enviar. |
+| **Haraka** (`base-haraka/`) | És el servidor de correu. Torna a comprovar els permisos, signa el missatge i el porta al servidor del destinatari. |
+| **SQLite** | Una sola base de dades, compartida per la web i Haraka. |
+
+La web només escolta dins del mateix servidor: des d'Internet cal passar per nginx.
+
+### El camí d'un correu
+
+1. Algú prem «Envia» a la web, o un programa crida `POST /api/enviar`.
+2. `app/server.js` comprova qui és, que les dades siguin correctes i que no s'hagi passat del límit per minut.
+3. `client_policy.js` suma el correu al límit diari i crea un **permís d'un sol ús**, que només val per a aquell remitent i aquell destinatari i caduca al cap de 5 minuts.
+4. La web entrega el correu a Haraka amb aquest permís.
+5. `auth_clients.js`, dins de Haraka, comprova que el permís sigui bo i no s'hagi fet servir.
+6. Haraka signa el correu amb DKIM, el posa a la cua i el lliura al servidor del destinatari.
+
+La resposta «acceptat» vol dir que Haraka té el correu. **No vol dir que ja hagi arribat a la bústia.**
+
+### Com es crea un compte
+
+1. La persona omple el formulari. El compte queda pendent i encara no pot entrar.
+2. Rep un correu amb un enllaç que val 24 hores.
+3. Obre l'enllaç i hi escriu la contrasenya que havia triat. Així ningú no pot activar un compte amb l'adreça d'un altre.
+4. El compte s'activa sol, amb un límit de 50 correus al dia.
+
+## Com està organitzat el codi
+
+```text
+app/            la web i l'API
+  public/       el que s'executa al navegador
+  test/         proves automàtiques
+base-haraka/    el servidor de correu
+  config/       configuració de Haraka
+  plugins/      els nostres plugins
+deploy.sh       instal·la la versió nova al servidor
+deploy/         fitxers i ajudants del desplegament
+tls/            xifratge de Haraka i eines de les primeres proves
+docs/           documentació detallada
+```
+
+### Al servidor: `app/`
+
+| Fitxer | Què hi trobaràs |
+|---|---|
+| `server.js` | L'arrencada, l'API pública i la funció `deliver`, per on passen **tots** els enviaments. |
+| `comptes.js` | Registre, confirmació, sessió, clau API i agenda de cada compte. |
+| `db.js` | Les taules, la migració i el hash de claus i contrasenyes. |
+| `validation.js` | Comprova que el destinatari, l'assumpte i el text siguin correctes. |
+| `smtp.js` | La connexió xifrada amb Haraka. |
+| `revisa.js` | Eina de terminal per revisar, aprovar o esborrar comptes. |
+| `provision-internal.js` | Crea la contrasenya interna de l'API durant el desplegament. |
+
+### Al navegador: `app/public/`
+
+És una sola pàgina: `index.html` conté totes les pantalles i `portal.js` ensenya la que toca segons l'adreça (`#entra`, `#panell`, `#gent`...).
+
+| Fitxer | Què hi trobaràs |
+|---|---|
+| `index.html` | Els textos i l'estructura de totes les pantalles. |
+| `style.css` | Els colors i el disseny. |
+| `portal.js` | Canvi de pantalla, sessió, enviament i clau API. |
+| `agenda.js` | Contactes i grups. Cada canvi es desa al compte. |
+| `eines.js` | Funcions petites que fan servir els altres fitxers. |
+| `portada.js` | L'animació de la portada i els exemples. No envia res. |
+| `arrencada.js` | Evita que la pàgina parpellegi mentre es carrega. |
+
+### Al servidor de correu: `base-haraka/`
+
+| Fitxer | Què hi trobaràs |
+|---|---|
+| `config/plugins` | Quins plugins estan activats, i en quin ordre. |
+| `config/smtp.ini` | El port on escolta Haraka (587). |
+| `config/me`, `config/host_list` | El nom del servidor i el domini propi. |
+| `plugins/client_policy.js` | Les normes: qui pot enviar, amb quin remitent i quants correus al dia. Les comparteixen la web i Haraka. |
+| `plugins/auth_clients.js` | Aplica aquestes normes a cada pas de la connexió SMTP. |
+| `plugins/alta_client.js` | Eina de terminal per crear, suspendre o canviar clients. |
+
+### La base de dades
+
+| Taules | Què guarden |
+|---|---|
+| `clients` | Qui pot enviar: remitent autoritzat, clau i límit diari. |
+| `comptes`, `sessions`, `verificacions` | Els comptes de la web, qui ha entrat i els enllaços pendents. |
+| `contactes`, `grups`, `grup_contactes` | L'agenda de cada compte. |
+| `api_usage`, `smtp_admissions` | Quants correus s'han enviat avui i els permisos d'un sol ús. |
+| `smtp_internal` | El compte intern que fa servir l'API. |
+
+Un **compte** és la persona que entra a la web. Un **client** és qui té permís per enviar. Quan un compte s'activa, se li assigna un client.
+
+## Seguretat
+
+- **Contrasenyes i claus:** la base de dades només en guarda el hash, mai el valor original.
+- **Connexions xifrades:** HTTPS a la web i TLS obligatori per connectar-se a Haraka.
+- **Remitent fix:** cada client només pot enviar des de la seva adreça autoritzada.
+- **Límits:** per minut i per dia, i també als intents d'entrar i de registrar-se.
+- **SPF, DKIM i DMARC:** permeten que Gmail i els altres comprovin que el correu és realment de `laremesa.es`.
+- **Secrets fora del Git:** les contrasenyes i les claus privades només són al servidor.
+
+## Enviar un correu des d'un programa
+
+La clau es crea des de la web, un cop iniciada la sessió.
 
 ```bash
-cd base-haraka
-npm ci --ignore-scripts
-cd ../app
+curl https://laremesa.es/api/enviar \
+  -H "Authorization: Bearer LA_TEVA_CLAU" \
+  -H "Content-Type: application/json" \
+  -d '{"destinatari":"marta@exemple.cat","assumpte":"Taula reservada","text":"T’esperem divendres a les 21 h."}'
+```
+
+La clau s'ha de guardar al servidor de qui la fa servir, mai en una pàgina que es vegi des del navegador. Tots els camps i codis d'error són a [docs/API.md](docs/API.md).
+
+## Provar el codi
+
+Calen Node 22.16 o més nou, OpenSSL i Bash.
+
+```bash
+(cd base-haraka && npm ci --ignore-scripts)
+cd app
 npm ci --ignore-scripts
 npx playwright install chromium
 npm test
-cd ..
-bash deploy.sh --plan
 ```
 
-Node >=22.16, OpenSSL i Bash per a les proves; Linux CI instal·la també les dependències del navegador. Resultats de la fase anterior: 11/11 proves amb Node 22.24.0 i 26.13.1; les proves ampliades de FASE 1 consten a [PROVES_FASE1](docs/PROVES_FASE1.md). El desplegador requereix el substrat SMTP cloud existent; no és un bootstrap complet des de zero. `--apply` modifica producció i exigeix la finestra aprovada de l’operador.
+Les proves creen una base de dades temporal, obren la web en un navegador real i no envien cap correu fora. El GitHub també les executa cada cop que es puja codi.
 
-[PR #4](https://github.com/u1199/smtp_mail/pull/4) fusionada a master. [CI Ubuntu 24.04 superada](https://github.com/u1199/smtp_mail/actions/runs/51982027406) amb Node 22/26: proves, nginx, unitats i arrencada API amb permisos de SQLite i secrets comprovats. Cap desplegament automàtic al cloud.
+## Actualitzar el servidor
 
-Tancament: [cobertura acadèmica, prioritats i resum per al coordinador](docs/TANCAMENT_ACADEMIC.md), [diagnòstic de Spam i DNS](docs/LLIURABILITAT.md). **MVP d’enviament demostrable; requisits obligatoris del PROJ2 encara pendents.**
+```bash
+cd /root/correu_smtp
+git pull
+bash deploy.sh --check
+nohup bash deploy.sh --apply > /root/backups/deploy-$(date +%F-%H%M).log 2>&1 &
+```
 
-Guies: [instal·lació i recuperació](docs/INSTALLACIO.md), [API i panell](docs/API.md), [estat i pendents](docs/FULL_DE_RUTA.md), [proves](docs/PROVES.md), [evolució del stack](docs/decisions/09-evolucio-cloud-api.md), [acords històrics](docs/decisions/README.md), [glossari](GLOSSARY.md).
+- `--check` mira si es pot desplegar i què canviaria de la configuració de Haraka. No toca res.
+- `--apply` fa una còpia de seguretat, atura la web i el correu, instal·la la versió nova, la comprova i ho torna a engegar. Ha acabat quan el registre diu `Cloud MVP deployed`.
+- **Si falla,** deixa els serveis tancats i diu en quina fase s'ha aturat. No s'ha de tornar a llançar sense revisar-ho: vegeu la [guia d'instal·lació i recuperació](docs/INSTALLACIO.md).
 
-Haraka/Express/SQLite/nginx és l’evolució tècnica sol·licitada del prototip; no consta ratificació estratègica del canvi respecte Q12. Aquest increment cobreix text pla amb un destinatari i un remitent per client. HTML/adjunts aprovats, autogestió, historial, rebots, alertes i restauració assajada continuen pendents. No es declara complet el producte aprovat ni es confon acceptació SMTP amb lliurament a la bústia.
+`deploy.sh` actualitza un servidor que ja té Haraka funcionant. No n'instal·la un des de zero.
 
-FASE 1 (27/12): política comuna SMTP/API i quota per destinatari implementades per revisió, **no desplegades**. El compte intern històric no pot enviar; l’API delega una admissió d’un sol ús vinculada al client. SMTP directe rellegeix política també en sessions obertes. [Disseny i decisions futures](docs/decisions/10-politica-comuna-smtp-api.md).
+## Què no fa encara
 
-FASE 1B: activació coordinada amb barrera persistent, permisos WAL/SHM i recuperació assajats en Linux aïllat; node-gyp/tar corregits mantenint Haraka 3.4.4. Cloud inspeccionat només en lectura. [Evidències per entorn](docs/PROVES_FASE1.md). Cap desplegament ni inici de FASE 2.
+- Només envia text: ni HTML ni fitxers adjunts.
+- Cada correu té un sol destinatari. Per escriure a un grup, la web n'envia un a cada persona.
+- No guarda l'historial d'enviaments ni avisa si un correu ha rebotat.
+
+## Més informació
+
+- [API i web](docs/API.md)
+- [Instal·lació, configuració i recuperació](docs/INSTALLACIO.md)
+- [Proves fetes](docs/PROVES.md)
+- [Per què un correu pot anar a Spam](docs/LLIURABILITAT.md)
+- [Full de ruta](docs/FULL_DE_RUTA.md)
+- [Decisions del projecte](docs/decisions/README.md)
+- [Glossari](GLOSSARY.md)
+- [README anterior, amb el registre dels desplegaments](docs/historic/README-2026-12-27.md)
