@@ -6,7 +6,6 @@
 <title>La Remesa</title>
 <link rel="icon" href="/icona.svg" type="image/svg+xml">
 <meta name="description" content="Envia per correu els avisos de la teva comunitat o del teu negoci, a mà o des de la teva web.">
-<!-- Va abans del CSS perquè decideix què s'amaga mentre es carrega. -->
 <script src="/arrencada.js"></script>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/portal.js"></script>
@@ -22,7 +21,6 @@
 </div></header>
 <nav id="menu-compte" aria-label="El teu compte" hidden><div class="wrap"><a href="#panell">Escriu</a><a href="#gent">Contactes i grups</a><a href="#dev">API</a></div></nav>
 <main id="contingut">
-<!-- Dibuixos que es repeteixen: es posen amb <use href="#nom"> -->
 <svg class="defs" aria-hidden="true">
  <path id="l-segell" fill="#ffcb3d" d="M3 6h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3z"/>
  <symbol id="ones" viewBox="0 0 1400 520"><path d="M0 60q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 160q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 260q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 360q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 460q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0"/></symbol>
@@ -32,7 +30,6 @@
  <symbol id="s-hora" viewBox="0 0 200 240"><path fill="#2338d6" d="M0 0h200v240H0z"/><path fill="#1a2aa6" d="M0 182h200v58H0z"/><g class="rellotge"><path d="M62 176l-14 20M138 176l14 20" stroke="#ffcb3d" stroke-width="12" stroke-linecap="round"/><circle cx="54" cy="56" r="22" fill="#ffcb3d"/><circle cx="146" cy="56" r="22" fill="#ffcb3d"/><circle cx="100" cy="118" r="70" fill="#d5301b"/><circle cx="100" cy="118" r="52" fill="#fff"/><path d="M100 74v8M100 154v8M56 118h8M136 118h8" stroke="#2a0f2e" stroke-width="6"/><path d="M100 118l22 14" stroke="#2a0f2e" stroke-width="8" stroke-linecap="round"/><path class="agulla" d="M100 118V84" stroke="#d5301b" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="118" r="7" fill="#2a0f2e"/></g><text x="16" y="225" font-size="24" font-weight="800" fill="#fff">Recordatoris</text></symbol>
 </svg>
 
-<!-- ===== Portada (#inici) ===== -->
 <div id="v-inici" data-vista>
  <section class="band hero perf" aria-labelledby="t-hero">
   <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg>
@@ -104,7 +101,6 @@
  </section>
 </div>
 
-<!-- ===== Desenvolupadors (#dev) ===== -->
 <section id="v-dev" class="docs" data-vista hidden aria-labelledby="t-dev">
  <div class="wrap">
   <h1 id="t-dev">Desenvolupadors</h1>
@@ -170,7 +166,6 @@
  </div>
 </section>
 
-<!-- ===== Inicia la sessió (#entra) ===== -->
 <section id="v-entra" class="acces" data-vista hidden aria-labelledby="t-entra">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-carta"/></svg></span>
   <a class="enllac torna" href="#inici">← Torna a l’inici</a>
@@ -186,7 +181,6 @@
  </div></div>
 </section>
 
-<!-- ===== Crea un compte (#registre) ===== -->
 <section id="v-registre" class="acces" data-vista hidden aria-labelledby="t-registre">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-casa"/></svg></span>
   <a class="enllac torna" href="#inici">← Torna a l’inici</a>
@@ -205,7 +199,6 @@
  </div></div>
 </section>
 
-<!-- ===== Activa el compte (#confirma) ===== -->
 <section id="v-confirma" class="acces" data-vista hidden aria-labelledby="t-activa">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-carta"/></svg></span>
   <a class="enllac torna" href="#inici">← Torna a l’inici</a>
@@ -219,7 +212,6 @@
  </div></div>
 </section>
 
-<!-- ===== Escriu un correu (#panell) i prova la clau (#prova) ===== -->
 <section id="v-panell" class="panell" data-vista hidden aria-labelledby="t-panell">
  <div class="wrap">
   <a class="enllac torna" id="torna-dev" href="#dev">← Torna a Desenvolupadors</a>
@@ -247,7 +239,6 @@
  </div>
 </section>
 
-<!-- ===== Contactes i grups (#gent) ===== -->
 <section id="v-gent" class="panell" data-vista hidden aria-labelledby="t-gent">
  <div class="wrap">
   <h1 id="t-gent">Contactes i grups</h1>
@@ -270,7 +261,6 @@
 </section>
 
 </main>
-<!-- Finestra de «Segur que…?»: funció confirma() d'eines.js -->
 <dialog id="confirma" aria-labelledby="t-confirma"><h2 id="t-confirma"></h2><p id="confirma-text"></p><form method="dialog" class="accions"><button class="pill fosc" value="si" id="confirma-si"></button><button class="pill clar" value="no" autofocus>Cancel·la</button></form></dialog>
 <footer><div class="wrap"><span>© 2026 La Remesa</span></div></footer>
 </body>
