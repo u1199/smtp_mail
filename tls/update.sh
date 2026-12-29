@@ -1,4 +1,4 @@
-# Sourced by deploy.sh with the deployment lock held.
+# Primeres proves: activació antiga del TLS. El deploy.sh actual no el fa servir.
 app=/opt/proj2-lab/haraka
 state=/opt/proj2-lab/impl002
 old=d7c11cd4e44cdba7dec5498f148f9d4c043cd32109514190d43cd701bfaaa84f

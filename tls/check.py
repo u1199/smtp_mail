@@ -1,4 +1,4 @@
-"""SMTP client for the loopback lab. Always validate chain and DNS identity."""
+"""Primeres proves: client SMTP local que comprova el certificat i el nom."""
 import argparse
 import json
 import secrets
@@ -45,7 +45,7 @@ def upgrade(client, ca, host=HOST, exact=False):
         ctx.maximum_version = ctx.minimum_version
     if ca:
         ctx.load_verify_locations(cafile=ca)
-    # smtplib uses _host for SNI and hostname verification after connect().
+    # smtplib fa servir _host per comprovar el nom del certificat.
     client._host = host
     client.starttls(context=ctx)
     ehlo(client, True)

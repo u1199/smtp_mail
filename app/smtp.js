@@ -1,5 +1,8 @@
 'use strict';
+// Connexió de l'API amb Haraka. Sempre xifrada i comprovant el certificat.
 const nodemailer = require('nodemailer');
+
+// 'ca' només el fan servir els tests, amb un certificat de prova.
 function createTransport(env = process.env, ca) {
   if (!env.SMTP_USER || !env.SMTP_PASSWORD || !env.SMTP_SERVERNAME) throw new Error('SMTP configuration missing');
   return nodemailer.createTransport({

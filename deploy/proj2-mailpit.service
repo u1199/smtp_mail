@@ -1,3 +1,4 @@
+# Bústia de proves: rep correus sense enviar-los fora. Només es veu des del mateix servidor.
 [Unit]
 Description=PROJ2 Mailpit lab receiver
 

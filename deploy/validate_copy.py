@@ -1,4 +1,4 @@
-"""Exercise a restored Mailpit snapshot on temporary loopback ports."""
+"""Primeres proves: engega una còpia de Mailpit en ports locals temporals."""
 import contextlib
 import json
 import os

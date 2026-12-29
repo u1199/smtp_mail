@@ -1,3 +1,4 @@
+# El servidor de correu.
 [Unit]
 Description=PROJ2 SMTP
 After=network-online.target

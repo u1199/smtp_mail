@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private online backups and read-only recovery plans. Never restores live data."""
+"""Còpies de seguretat privades amb els serveis en marxa, i el pla per recuperar-les. No restaura mai res."""
 import datetime
 from contextlib import closing
 import hashlib
@@ -36,6 +36,7 @@ def utc_now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
+# Empremta SHA-256 d'un fitxer.
 def digest(filename):
     h = hashlib.sha256()
     with open(filename, 'rb') as f:
@@ -44,6 +45,7 @@ def digest(filename):
     return h.hexdigest()
 
 
+# Desa un JSON que només pot llegir root.
 def private_json(filename, value):
     temp = filename.with_name(filename.name + '.new')
     with open(temp, 'x', encoding='utf-8') as f:
@@ -54,6 +56,7 @@ def private_json(filename, value):
     os.replace(temp, filename)
 
 
+# Copia una base de dades que s'està fent servir i comprova que la còpia és bona.
 def sqlite_copy(source, destination):
     uri = 'file:' + quote(source.resolve().as_posix(), safe='/:') + '?mode=ro'
     with closing(sqlite3.connect(uri, uri=True, timeout=10)) as src, closing(sqlite3.connect(destination)) as dst:
@@ -63,6 +66,7 @@ def sqlite_copy(source, destination):
     os.chmod(destination, 0o600)
 
 
+# Copia la configuració i les bases de dades a la carpeta 'output'.
 def create_snapshot(output, root=Path('/'), services=True):
     output, root = Path(output), Path(root)
     output.mkdir(parents=True, mode=0o700, exist_ok=True)
@@ -71,7 +75,7 @@ def create_snapshot(output, root=Path('/'), services=True):
     os.chmod(output, 0o700)
     present, missing = [], []
     archive = output / 'config.tar.gz'
-    # File mode is protected before tar writes even its first byte.
+    # El fitxer és privat abans que tar hi escrigui res.
     with open(archive, 'xb') as raw:
         os.chmod(archive, 0o600)
         with tarfile.open(fileobj=raw, mode='w:gz', dereference=False) as tar:
@@ -117,6 +121,7 @@ def create_snapshot(output, root=Path('/'), services=True):
     return manifest
 
 
+# Comprova que la còpia és sencera i no ha canviat.
 def verify_snapshot(output):
     output = Path(output)
     manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
@@ -130,7 +135,7 @@ def verify_snapshot(output):
         with closing(sqlite3.connect(uri, uri=True)) as db:
             if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
                 raise RuntimeError('Invalid SQLite snapshot')
-    # Read the complete compressed archive to detect truncation, without extraction.
+    # Llegeix tot el fitxer comprimit, sense extreure'l, per veure si està tallat.
     with tarfile.open(output / 'config.tar.gz', 'r:gz') as tar:
         for member in tar:
             if member.name.startswith('/') or '..' in Path(member.name).parts:
@@ -142,6 +147,7 @@ def verify_snapshot(output):
     return manifest
 
 
+# Apunta en quina fase va el desplegament.
 def checkpoint(output, phase, status):
     output = Path(output)
     target = output / 'state.json'
@@ -150,6 +156,7 @@ def checkpoint(output, phase, status):
     private_json(target, history)
 
 
+# Escriu els passos per recuperar-se d'un desplegament fallit.
 def recovery_plan(output):
     manifest = verify_snapshot(output)
     state = Path(output) / 'state.json'
@@ -185,6 +192,6 @@ if __name__ == '__main__':
         else:
             recovery_plan(output)
     except Exception:
-        # Exception messages may contain private paths or DB content. Keep CLI generic.
+        # L'error pot contenir rutes privades o dades: no s'ensenya.
         print('Snapshot operation failed; inspect private files locally. No live restore performed.', file=sys.stderr)
         sys.exit(1)

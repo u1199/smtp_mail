@@ -1,3 +1,4 @@
+# La web i l'API. deploy.sh l'instal·la a /etc/systemd/system.
 [Unit]
 Description=PROJ2 API i portal transaccional
 After=network.target proj2-haraka.service

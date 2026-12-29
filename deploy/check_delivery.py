@@ -1,4 +1,4 @@
-"""Check the real lab before sending a single local synthetic message."""
+"""Primeres proves: comprova el laboratori i envia un sol correu local de prova."""
 import json
 from pathlib import Path
 import smtplib

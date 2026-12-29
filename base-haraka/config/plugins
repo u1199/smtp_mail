@@ -1,76 +1,20 @@
-# This file lists plugins that Haraka will run
-#
-# Plugin ordering often matters, run 'haraka -o -c /path/to/haraka/config'
-# to see the order plugins (and their hooks) will run.
-#
-# To see a list of installed plugins, run 'haraka -l'
-#
-# The plugin registry: https://github.com/haraka/Haraka/blob/master/Plugins.md
-#
-# To see the docs for a plugin, run 'haraka -h plugin.name'
+# Plugins de Haraka, en l'ordre en que s'executen.
 
-# status
-# process_title
-# syslog
+# Xifra la connexio, i rebutja qui no la xifri.
+tls
+require_tls
 
-# CONNECT
-# ----------
-# toobusy
-# karma
-# relay
-# access
-# geoip
-# asn
-# fcrdns
-# dns-list
+# Usuari, contrasenya, remitent i limits de cada client (plugin propi).
+auth_clients
 
-# HELO
-# ----------
-# early_talker
-# helo.checks
-# see 'haraka -h tls' before enabling!
-# tls: xifra la connexio. require_tls: rebutja qui no la xifri.
-# auth_clients: usuari, contrasenya i limits de cada client (plugin propi).
-  tls
-  require_tls
-  auth_clients
-#
-# AUTH plugins require TLS before AUTH is advertised, see
-#     https://github.com/haraka/Haraka/wiki/Require-SSL-TLS
-# ----------
-# auth/flat_file
-# auth/auth_proxy
-
-# relay: les IP de relay_acl_allow envien sense contrasenya. Ara no n'hi ha cap.
+# Les IP de relay_acl_allow envien sense contrasenya. Ara no n'hi ha cap.
 relay
 
-# MAIL FROM
-# ----------
-# mail_from.is_resolvable   (desactivat: nomes envien clients amb contrasenya i remitent autoritzat)
-# spf
-
-# RCPT TO
-# ----------
-# At least one rcpt_to plugin is REQUIRED for inbound email.
+# Accepta correu per als dominis de host_list.
 rcpt_to.in_host_list
-# qmail-deliverable
 
-# DATA
-# ----------
-# attachment
-# bounce
-# clamd
-# dkim: signa els correus que surten.
-  dkim
-# headers
-# limit
-# rspamd
-# spamassassin
-# uribl
+# Signa els correus que surten.
+dkim
 
-# QUEUE
-# ----------
-# queues: discard  qmail-queue  quarantine  smtp_forward  smtp_proxy
-# Queue mail via smtp - see config/smtp_forward.ini for where your mail goes
 # Desactivat: Haraka lliura directament al servidor de cada destinatari.
 # queue/smtp_forward

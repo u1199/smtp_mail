@@ -1,4 +1,5 @@
 'use strict';
+// Comprova les dades d'un correu abans d'enviar-lo: destinatari, assumpte, text i fitxers.
 const { mailbox } = require('../base-haraka/plugins/client_policy');
 
 // Fitxers adjunts: [{ nom, contingut }], amb el contingut en base64.
@@ -17,6 +18,7 @@ function adjuntsOk(llista) {
   return llista.reduce((total, a) => total + Buffer.byteLength(a.contingut, 'base64'), 0) <= MAX_BYTES;
 }
 
+// Cap camp desconegut. L'assumpte no pot tenir salts de línia: hi colarien altres capçaleres.
 function validMessage(body) {
   return body && typeof body === 'object' && !Array.isArray(body) &&
     Object.keys(body).every(k => ['destinatari', 'assumpte', 'text', 'remitent', 'adjunts'].includes(k)) &&

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Only disposable GitHub-hosted Linux runners. Never run this on the cloud.
+# Assaig del desplegament. Només en màquines d'usar i llençar del GitHub, mai al servidor.
 set -Eeuo pipefail
 umask 0077
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && $EUID -eq 0 ]] || { echo 'Disposable GitHub-hosted runner required.' >&2; exit 1; }
@@ -24,7 +24,7 @@ cleanup() {
   rm -f "$unit_dir/$api_unit.service.d/admission.conf" "$unit_dir/$smtp_unit.service.d/admission.conf"
   rmdir "$unit_dir/$api_unit.service.d" "$unit_dir/$smtp_unit.service.d"
   systemctl daemon-reload
-  # sandbox is mktemp's fixed-prefix absolute directory; no live data paths.
+  # sandbox és una carpeta temporal: cap dada real.
   [[ "$sandbox" == /opt/proj2-policy-rehearsal.* ]] && rm -rf -- "$sandbox"
 }
 trap cleanup EXIT
@@ -38,7 +38,7 @@ cp base-haraka/plugins/client_policy.js "$release/base-haraka/plugins/"
 chmod -R a+rX "$release"
 chown proj2-haraka:proj2-data "$sandbox/data"
 chmod 2770 "$sandbox/data"
-# Seed schema 1 with synthetic legacy client, credentials, relation and usage.
+# Base de dades antiga (esquema 1) amb un client inventat.
 "$node_bin" - "$release" <<'JS'
 const {openDb,migrate}=require(process.argv[2]+'/app/db');
 (async()=>{ await migrate(); const db=openDb();
@@ -83,12 +83,12 @@ systemctl daemon-reload
 systemctl start "$smtp_unit" "$api_unit"
 systemctl is-active --quiet "$smtp_unit"; systemctl is-active --quiet "$api_unit"
 admission_begin
-# Real manager evaluates the private marker, even though service UIDs cannot read it.
+# systemd respecta el bloqueig encara que els serveis no puguin llegir el fitxer.
 for unit in "$smtp_unit" "$api_unit"; do
   systemctl start "$unit"
   ! systemctl is-active --quiet "$unit"
 done
-# Exercise the immutable SMTP runtime and symlink switch used by deploy.sh.
+# Prova el canvi de versió de Haraka tal com el fa deploy.sh.
 mkdir -p "$release/smtp-runtime" "$sandbox/live/node_modules"
 printf 'previous runtime retained\n' > "$sandbox/live/node_modules/preserved"
 install -m 0644 base-haraka/package.json base-haraka/package-lock.json "$release/smtp-runtime/"
@@ -121,8 +121,8 @@ chown proj2-haraka:proj2-data "$DB_PATH"; chmod 0660 "$DB_PATH"
 for user in proj2-api proj2-haraka; do
   runuser -u "$user" -- "$node_bin" "$release/app/check-policy.js" "$release" "$DB_PATH"
 done
-# WAL/SHM are created by EACH real service UID with the deployed umask. Keep one
-# connection open while the other UID checks/updates; no pre-chmod of new files.
+# Cada servei crea els seus fitxers -wal i -shm. En deixa un d'obert mentre l'altre
+# llegeix i escriu, sense arreglar-ne els permisos a mà.
 cat > "$sandbox/wal.js" <<'JS'
 const fs=require('node:fs'),{DatabaseSync}=require('node:sqlite');process.umask(0o007);
 const db=new DatabaseSync(process.env.DB_PATH);
@@ -145,8 +145,8 @@ for creator in proj2-haraka proj2-api; do
   runuser -u "$other" -- "$node_bin" -e 'const {DatabaseSync}=require("node:sqlite");const db=new DatabaseSync(process.env.DB_PATH);db.exec("UPDATE api_usage SET count=count+1");db.close()'
   kill -TERM "$worker_pid"; wait "$worker_pid" || [[ $? == 143 ]]; worker_pid=
 done
-# Model failure AFTER migration/runtime installation and after reopening: new
-# admissions/usage must survive. Inject ERR using the actual deployment trap.
+# Simula un error després de migrar i de tornar a obrir: les dades noves s'han de
+# conservar. Fa servir la mateixa gestió d'errors que deploy.sh.
 printf '2\n' > "$sandbox/version"
 admission_open
 systemctl is-active --quiet "$smtp_unit"; systemctl is-active --quiet "$api_unit"
@@ -163,7 +163,7 @@ for unit in "$smtp_unit" "$api_unit"; do
   ! systemctl is-active --quiet "$unit"
   systemctl start "$unit"; ! systemctl is-active --quiet "$unit"
 done
-# Recovery = roll forward with same coherent files; never copy a DB backup back.
+# Per recuperar-se es torna a desplegar; mai es posa una base de dades antiga a sobre.
 for user in proj2-api proj2-haraka; do
   runuser -u "$user" -- "$node_bin" "$release/app/check-policy.js" "$release" "$DB_PATH"
 done

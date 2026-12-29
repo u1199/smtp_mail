@@ -1,4 +1,4 @@
-"""Prove the live inet rules with local TCP receivers before SMTP."""
+"""Primeres proves: comprova les regles del tallafoc amb connexions locals."""
 import errno
 import ipaddress
 import json

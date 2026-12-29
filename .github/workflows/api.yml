@@ -1,3 +1,4 @@
+# Proves que el GitHub executa cada cop que es puja codi. No desplega res.
 name: API and deployment checks
 on: [push, pull_request]
 permissions:
@@ -67,7 +68,7 @@ jobs:
           sudo chown root:proj2-data /var/lib/proj2-haraka/clients.db
           sudo chmod 0660 /var/lib/proj2-haraka/clients.db
           sudo install -m 0644 deploy/proj2-api.service /etc/systemd/system/
-          # A harmless dependency stub. No Haraka installation, no SMTP delivery.
+          # Un Haraka fals, només perquè l'API pugui arrencar. No envia res.
           printf '[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\n' | sudo tee /etc/systemd/system/proj2-haraka.service >/dev/null
           sudo systemctl daemon-reload
           sudo systemctl start proj2-api
@@ -84,7 +85,7 @@ jobs:
             method: 'POST', headers: { Authorization: 'Bearer '+key, 'Content-Type': 'application/json' },
             body: JSON.stringify({ destinatari:'recipient@example.test', assumpte:'CI local', text:'Local only' })
           }).then(async r => {
-            // No SMTP listener exists: reaching 503 after reservation proves DB write.
+            // No hi ha cap SMTP escoltant: si respon 503 després de reservar, és que ha pogut escriure a la base de dades.
             assert.equal(r.status, 503);
             assert.equal(db.prepare('SELECT count FROM api_usage').get().count, 1);
             db.close(); console.log('Sandbox: localhost API, private env and SQLite writes verified.');

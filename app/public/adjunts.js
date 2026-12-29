@@ -1,6 +1,7 @@
 // Fitxers adjunts del correu que s'està escrivint. Es queden al navegador fins que s'envia.
 import { $, compta, crea, error } from './eines.js';
 
+// Els mateixos límits que app/validation.js, que ho torna a comprovar tot al servidor.
 const MAX_FITXERS = 10, MAX_BYTES = 5 * 1024 * 1024;
 const FOTO_GRAN = 700 * 1024, COSTAT_MAXIM = 1600; // les fotos més grans es redueixen
 const TIPUS = /\.(jpe?g|png|gif|webp|heic|pdf|txt|csv|docx?|xlsx?|pptx?|odt|ods|odp)$/i;
@@ -15,11 +16,13 @@ export function buidaAdjunts() {
   pinta();
 }
 
+// 2300000 -> «2,2 MB»
 function mida(bytes) {
   if (bytes < 1024 * 1024) return `${Math.ceil(bytes / 1024)} KB`;
   return `${(bytes / 1024 / 1024).toLocaleString('ca-ES', { maximumFractionDigits: 1 })} MB`;
 }
 
+// Torna a dibuixar la llista de fitxers, cadascun amb el seu botó per treure'l.
 function pinta() {
   $('#adjunts').replaceChildren(...adjunts.map(a => {
     const treu = crea('button', { type: 'button', className: 'textual', textContent: 'Treu' });
@@ -50,6 +53,7 @@ async function redueix(fitxer) {
   return fitxer;
 }
 
+// Llegeix el fitxer en base64, que és com viatja dins del JSON.
 function llegeix(fitxer) {
   return new Promise((fet, falla) => {
     const lector = new FileReader();

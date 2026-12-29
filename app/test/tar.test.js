@@ -24,7 +24,7 @@ test('tar override: node-gyp file and streaming extract options remain compatibl
     assert.deepEqual(warnings,[]);
   }
   if (process.platform !== 'win32') {
-    // Linux local-tarball install never downloads headers or libraries.
+    // A Linux s'instal·la des del fitxer local: no baixa res.
     execFileSync(process.execPath,[path.resolve(__dirname,'../../base-haraka/node_modules/node-gyp/bin/node-gyp.js'),
       'install','--target=22.24.0','--tarball='+file,'--devdir='+path.join(dir,'devdir')],{ stdio:'pipe' });
     assert.equal(fs.readFileSync(path.join(dir,'devdir/22.24.0/node.h'),'utf8'),'synthetic header');

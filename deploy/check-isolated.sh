@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from a reviewed checkout as the owner of the private backup.
+# Prova una còpia de seguretat sense xarxa. L'ha d'executar el propietari de la còpia.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 [[ $EUID != 0 && $# == 1 ]] || exit 2

@@ -13,11 +13,13 @@ export function buidaHistorial() {
   $('#avis-historial').textContent = '';
 }
 
+// Nom i correu si és a l'agenda; si no, només el correu.
 function nomDe(correu) {
   const conegut = gent.find(p => p.correu.toLowerCase() === correu.toLowerCase());
   if (conegut?.nom) return `${conegut.nom} (${correu})`;
   return correu;
 }
+// El color de l'estat el posa el CSS segons el codi.
 function etiqueta(codi, text) {
   const e = crea('b', { className: 'estat', textContent: text });
   e.dataset.codi = codi;
@@ -31,6 +33,7 @@ function resum(correus) {
   return etiqueta('incert', `Enviats ${enviats} de ${correus.length}`);
 }
 
+// Un enviament. Si és a un grup, també la llista de persones.
 function fila({ quan, assumpte, grup, adjunts, correus }) {
   let per = nomDe(correus[0].destinatari);
   if (grup) per = `Grup «${grup}» (${compta(correus.length, 'persona', 'persones')})`;
@@ -44,6 +47,7 @@ function fila({ quan, assumpte, grup, adjunts, correus }) {
   return li;
 }
 
+// Afegeix la pàgina següent al final de la llista.
 async function carrega() {
   const meu = ++torn, avis = $('#avis-historial'), mes = $('#mes-historial');
   mes.disabled = true;

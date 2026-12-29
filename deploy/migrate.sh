@@ -1,4 +1,4 @@
-# Sourced by deploy.sh only after an explicit --migrate.
+# Primeres proves: migració antiga. El deploy.sh actual no el fa servir.
 check_demo() {
     (cd "$backup/rollback" && sha256sum -c SHA256SUMS)
     local pending

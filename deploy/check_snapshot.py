@@ -1,4 +1,4 @@
-"""Check consistency without logging any mail data."""
+"""Primeres proves: comprova una còpia sense escriure cap dada dels correus."""
 from collections import Counter
 from pathlib import Path
 import sqlite3
