@@ -337,3 +337,93 @@ test('migració: un compte ja desplegat rep la columna organització sense perdr
   assert.ok(await migrate(filename)); assert.equal(await migrate(filename), null);
   assert.deepEqual({ ...f.db.prepare('SELECT * FROM comptes').get() }, { ...abans[0], organitzacio: '' });
 });
+
+// ---- Fitxers adjunts i historial ----
+const FITXER = { nom: 'foto.jpg', contingut: Buffer.from('imatge de prova').toString('base64') };
+const LOT = '11111111-1111-4111-8111-111111111111';
+test('adjunts: arriben sencers i es rebutgen els tipus, noms i mides que no toquen', async t => {
+  const f = await fixture(t), sessio = await f.alta();
+  const envia = adjunts => f.crida('POST', '/enviar', { destinatari: 'b@example.test', assumpte: 'Prova', text: 'Local', adjunts }, sessio);
+  assert.equal((await envia([FITXER])).status, 200);
+  const [rebut] = f.correus()[0].attachments;
+  assert.equal(rebut.filename, 'foto.jpg'); assert.equal(Buffer.from(rebut.content, rebut.encoding).toString(), 'imatge de prova');
+  assert.equal((await envia([])).status, 200);
+  const gran = Buffer.alloc(2700 * 1024).toString('base64');
+  for (const dolents of [[{ ...FITXER, nom: 'virus.exe' }], [{ ...FITXER, nom: '../foto.jpg' }], [{ ...FITXER, nom: 'foto\u202egpj.exe.jpg' }], [{ ...FITXER, contingut: 'no és base64!' }],
+    [{ ...FITXER, contingut: '' }], [{ nom: 'foto.jpg', path: '/etc/passwd' }], Array(11).fill(FITXER), Array(2).fill({ nom: 'a.pdf', contingut: gran }), 'foto.jpg', [null]]) {
+    assert.equal((await envia(dolents)).status, 400);
+  }
+  assert.equal((await envia([{ nom: 'a.pdf', contingut: gran }])).status, 200);
+  // Sense sessió, una petició gran es rebutja sense llegir-la. A la resta de rutes el màxim continua sent petit.
+  assert.equal((await f.crida('POST', '/enviar', { text: gran })).status, 401);
+  assert.equal((await f.crida('PUT', '/agenda', { text: gran }, sessio)).status, 413);
+});
+test('historial: ajunta els grups, no repeteix en reintentar, és privat i no desa ni text ni fitxers', async t => {
+  let ara = Date.now(); const f = await fixture(t, { now: () => ara }), sessio = await f.alta();
+  const enviament = { lot: LOT, grup: 'Veïns', titol: 'Hola [nom]' };
+  const envia = (destinatari, mes = {}) => f.crida('POST', '/enviar', { destinatari, assumpte: 'Hola Anna', text: 'text-secret', adjunts: [FITXER], enviament, ...mes }, sessio);
+  const historial = async (s = sessio, pagina = 0) => (await f.crida('GET', '/historial?pagina=' + pagina, {}, s)).cos;
+  f.db.prepare('UPDATE clients SET daily_limit=1').run();
+  await envia('a@example.test'); assert.equal((await envia('b@example.test')).cos.codi, 'dia');
+  assert.deepEqual((await historial()).enviaments.map(e => [e.assumpte, e.grup, e.adjunts, e.correus]),
+    [['Hola [nom]', 'Veïns', ['foto.jpg'], [{ destinatari: 'a@example.test', codi: 'acceptat' }, { destinatari: 'b@example.test', codi: 'dia' }]]]);
+  f.db.prepare('UPDATE clients SET daily_limit=100').run();
+  await envia('b@example.test');
+  assert.deepEqual((await historial()).enviaments[0].correus.map(c => c.codi), ['acceptat', 'acceptat']);
+  assert.ok(!JSON.stringify(f.db.prepare('SELECT * FROM enviaments').all()).includes('secret'));
+  assert.equal((await envia('c@example.test', { enviament: { lot: 'x' } })).status, 400);
+  assert.equal((await envia('c@example.test', { text: '' })).status, 400);
+  // El que s'envia amb la clau API també hi surt, el més nou primer.
+  ara += 1000; const { clau } = (await f.crida('POST', '/clau', {}, sessio)).cos; assert.equal((await f.api(clau)).status, 200);
+  assert.deepEqual((await historial()).enviaments.map(e => e.assumpte), ['Prova', 'Hola [nom]']);
+  // Un altre compte no el veu, i sense sessió tampoc.
+  const altre = await f.alta('altre@example.test', 'altre');
+  assert.deepEqual(await historial(altre), { enviaments: [], mes: false });
+  assert.equal((await f.crida('GET', '/historial')).status, 401);
+  assert.equal((await f.crida('GET', '/historial?pagina=-1', {}, sessio)).status, 400);
+  // Pàgines de 20, i al cap d'un any s'esborra.
+  for (let i = 0; i < 20; i++) { ara += 1000; f.db.prepare("INSERT INTO enviaments VALUES(?,?,'z@example.test','Vell','','[]','acceptat',?)").run(CORREU, 'lot' + i, ara); }
+  assert.deepEqual([(await historial()).enviaments.length, (await historial()).mes, (await historial(sessio, 1)).enviaments.length, (await historial(sessio, 1)).mes], [20, true, 2, false]);
+  ara += 366 * 86400000; const nova = (await f.entra()).sessio;
+  await f.crida('POST', '/enviar', { destinatari: 'a@example.test', assumpte: 'Nou', text: 'x' }, nova);
+  assert.deepEqual((await historial(nova)).enviaments.map(e => e.assumpte), ['Nou']);
+  // Si l'historial falla, el correu ha sortit igualment i no s'ha de dir el contrari.
+  f.db.exec('DROP TABLE enviaments');
+  assert.equal((await f.crida('POST', '/enviar', { destinatari: 'a@example.test', assumpte: 'Nou', text: 'x' }, nova)).cos.codi, 'acceptat');
+});
+test('portal: adjunta una foto gran reduïda, l’envia a un grup i surt a l’historial', async t => {
+  const f = await fixture(t); await f.alta();
+  const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
+  const page = await browser.newPage(); page.setDefaultTimeout(8000);
+  const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(f.base + '/#entra');
+  await page.locator('#e-correu').fill(CORREU); await page.locator('#e-clau').fill(CONTRASENYA); await page.locator('#form-entra button').click();
+  await page.locator('#menu-compte a[href="#historial"]').click();
+  await page.locator('#avis-historial', { hasText: 'Encara no has enviat' }).waitFor();
+  await page.goto(f.base + '/#gent');
+  await page.locator('#g-nom').fill('Universitat'); await page.locator('#nou-grup button').click();
+  await page.locator('#llista').fill('Anna, anna@example.test\nBiel, biel@example.test'); await page.locator('#afegeix button').click();
+  await page.locator('#escriu-grup').click();
+  await page.locator('#subject').fill('Festa, {{nom}}'); await page.locator('#text').fill('Us hi esperem.');
+  // Una foto de soroll de 2400 x 1800: pesa molt més que el màxim si no es redueix.
+  const foto = Buffer.from(await page.evaluate(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 2400, height: 1800 }), g = c.getContext('2d'), d = g.createImageData(2400, 1800);
+    for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 255;
+    g.putImageData(d, 0, 0); return c.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  assert.ok(foto.length > 5 * 1024 * 1024);
+  await page.locator('#fitxers').setInputFiles([{ name: 'festa.png', mimeType: 'image/png', buffer: foto }, { name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, { name: 'joc.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
+  await page.locator('#adjunts li').nth(1).waitFor();
+  assert.deepEqual(await page.locator('#p-adjunts li').allTextContents(), ['festa.jpg', 'programa.pdf']);
+  assert.match(await page.locator('#fitxers-err').textContent(), /joc\.exe/);
+  await page.locator('#send-form button[type="submit"]').click(); await page.locator('#status[data-kind="success"]').waitFor();
+  assert.deepEqual(f.correus().map(m => [m.to, m.subject, m.attachments.map(a => a.filename)]), [['anna@example.test', 'Festa, Anna', ['festa.jpg', 'programa.pdf']], ['biel@example.test', 'Festa, Biel', ['festa.jpg', 'programa.pdf']]]);
+  assert.deepEqual([...Buffer.from(f.correus()[0].attachments[0].content, 'base64').subarray(0, 2)], [0xff, 0xd8]);
+  await page.locator('#menu-compte a[href="#historial"]').click();
+  await page.locator('#enviaments > li').waitFor();
+  assert.match(await page.locator('#enviaments').textContent(), /Festa, \[nom\]Enviats totsPer a Grup «Universitat» \(2 persones\).*festa\.jpg, programa\.pdf.*Anna \(anna@example\.test\)Enviat/);
+  // En tancar la sessió no queda res a la pàgina.
+  await page.locator('#surt').click(); await page.locator('#confirma-si').click(); await page.locator('#v-inici').waitFor();
+  assert.equal(await page.locator('#enviaments li, #adjunts li').count(), 0);
+  assert.deepEqual(errors, []);
+});

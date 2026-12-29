@@ -72,8 +72,9 @@ docs/           documentació detallada
 |---|---|
 | `server.js` | L'arrencada, l'API pública i la funció `deliver`, per on passen **tots** els enviaments. |
 | `comptes.js` | Registre, confirmació, sessió, clau API i agenda de cada compte. |
+| `historial.js` | Apunta cada enviament i el retorna a la web. |
 | `db.js` | Les taules, la migració i el hash de claus i contrasenyes. |
-| `validation.js` | Comprova que el destinatari, l'assumpte i el text siguin correctes. |
+| `validation.js` | Comprova que el destinatari, l'assumpte, el text i els fitxers siguin correctes. |
 | `smtp.js` | La connexió xifrada amb Haraka. |
 | `revisa.js` | Eina de terminal per revisar, aprovar o esborrar comptes. |
 | `provision-internal.js` | Crea la contrasenya interna de l'API durant el desplegament. |
@@ -88,6 +89,8 @@ docs/           documentació detallada
 | `style.css` | Els colors i el disseny. |
 | `portal.js` | Canvi de pantalla, sessió, enviament i clau API. |
 | `agenda.js` | Contactes i grups. Cada canvi es desa al compte. |
+| `adjunts.js` | Fitxers adjunts. Redueix les fotos grans abans d'enviar-les. |
+| `historial.js` | La pantalla amb els correus enviats. |
 | `eines.js` | Funcions petites que fan servir els altres fitxers. |
 | `portada.js` | L'animació de la portada i els exemples. No envia res. |
 | `arrencada.js` | Evita que la pàgina parpellegi mentre es carrega. |
@@ -110,6 +113,7 @@ docs/           documentació detallada
 | `clients` | Qui pot enviar: remitent autoritzat, clau i límit diari. |
 | `comptes`, `sessions`, `verificacions` | Els comptes de la web, qui ha entrat i els enllaços pendents. |
 | `contactes`, `grups`, `grup_contactes` | L'agenda de cada compte. |
+| `enviaments` | L'historial, durant un any: data, assumpte, destinatari i resultat. Ni el text ni els fitxers. |
 | `api_usage`, `smtp_admissions` | Quants correus s'han enviat avui i els permisos d'un sol ús. |
 | `smtp_internal` | El compte intern que fa servir l'API. |
 
@@ -168,9 +172,9 @@ nohup bash deploy.sh --apply > /root/backups/deploy-$(date +%F-%H%M).log 2>&1 &
 
 ## Què no fa encara
 
-- Només envia text: ni HTML ni fitxers adjunts.
+- El text dels correus és pla, sense HTML.
 - Cada correu té un sol destinatari. Per escriure a un grup, la web n'envia un a cada persona.
-- No guarda l'historial d'enviaments ni avisa si un correu ha rebotat.
+- No avisa si un correu ha rebotat: l'historial només diu si ha sortit.
 
 ## Més informació
 

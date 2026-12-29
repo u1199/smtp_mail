@@ -2,6 +2,8 @@
 import { $, api, avisa, compta, comprova, confirma, crea, error, errorCorreu, ocupat, posaNom, revisaEnEscriure, teNom } from './eines.js';
 import { avanca } from './portada.js';
 import * as agenda from './agenda.js';
+import { adjunts, buidaAdjunts } from './adjunts.js';
+import { buidaHistorial, obreHistorial } from './historial.js';
 
 let compte = null; // { correu, nom, organitzacio, remitent, actiu, clau } quan hi ha sessió
 let ultim = '';    // correu de l'última sessió: si n'entra un altre, no ha de veure l'esborrany
@@ -9,7 +11,7 @@ let enviant = false;
 
 /* ---------- pantalles ---------- */
 
-const PRIVADES = ['panell', 'gent'];                         // cal haver entrat
+const PRIVADES = ['panell', 'gent', 'historial'];            // cal haver entrat
 const SENSE_SESSIO = ['entra', 'registre', 'confirma', 'prova']; // només si no s'ha entrat
 const VISTES = ['dev', ...PRIVADES, ...SENSE_SESSIO];
 let codiConfirma = ''; // el codi de l'enllaç de confirmació: només en memòria
@@ -45,6 +47,7 @@ function encamina() {
   oblidaClaus();
   if (escriu) preparaEscriure();
   if (vista === 'gent') agenda.pinta();
+  if (vista === 'historial') obreHistorial();
   if (vista === 'inici') avanca();
 
   // Dins de la portada, l'adreça pot ser una secció (#com, #usos…).
@@ -93,7 +96,7 @@ async function obreSessio(nou) {
   try { await agenda.carrega(); }
   catch { $('#avis-gent').textContent = 'No s’han pogut carregar els contactes. Torna a carregar la pàgina.'; }
 }
-function tancaSessio() { compte = null; agenda.buida(); }
+function tancaSessio() { compte = null; agenda.buida(); buidaHistorial(); }
 
 // Regles: cada funció rep el que s'ha escrit i retorna l'error, o '' si està bé.
 function errorClau(v) {
@@ -303,6 +306,7 @@ function previa() {
   posaPrevia($('#p-per'), perA(qui), 'Encara ningú');
   posaPrevia($('#p-assumpte'), ambNom(assumpte.value, exemple), 'Sense assumpte');
   posaPrevia($('#p-text'), ambNom(text.value, exemple), 'El text apareixerà aquí.');
+  $('#p-adjunts').replaceChildren(...adjunts.map(a => crea('li', { textContent: a.nom })));
   comptador(assumpte, 200);
   comptador(text, 25000);
 }
@@ -320,6 +324,7 @@ function posaSegell(kind, paraula) {
 function buidaEscriure() {
   formulari.reset();
   desti = 'una';
+  buidaAdjunts();
   REGLES.forEach(([el]) => error(el, ''));
   neteja();
 }
@@ -351,6 +356,7 @@ function errorText(v) {
 const REGLES = [[clauApi, errorClauApi], [to, errorDesti], [assumpte, errorAssumpte], [text, errorText]];
 for (const [el] of REGLES) el.addEventListener('input', () => { neteja(); previa(); });
 revisaEnEscriure(REGLES);
+addEventListener('adjunts', () => { neteja(); previa(); });
 
 // Insereix {{nom}} on hi ha el cursor, amb un espai al davant si cal.
 $('#posa-nom').addEventListener('click', () => {
@@ -367,11 +373,11 @@ $('#posa-nom').addEventListener('click', () => {
 // Què ha passat amb un correu: [color, segell, títol, explicació]
 const CASOS = {
   acceptat: ['success', 'ENVIAT', 'Correu enviat', 'Ja va de camí.'],
-  camps: ['error', 'RETORNAT', 'Hi ha alguna cosa mal escrita', 'Revisa l’adreça, l’assumpte i el text.'],
+  camps: ['error', 'RETORNAT', 'Hi ha alguna cosa mal escrita', 'Revisa l’adreça, l’assumpte, el text i els fitxers.'],
   clau: ['error', 'RETORNAT', 'La clau no és correcta', 'Comprova que l’has copiada sencera i que no s’ha anul·lat.'],
   sessio: ['error', 'RETORNAT', 'La sessió ha caducat', 'Torna a entrar per continuar.'],
   compte: ['error', 'RETORNAT', 'Aquest compte no pot enviar', 'Està suspès o no té cap adreça autoritzada. Parla amb l’operador.'],
-  pes: ['error', 'RETORNAT', 'El correu pesa massa', 'Escurça el text.'],
+  pes: ['error', 'RETORNAT', 'El correu pesa massa', 'Treu algun fitxer o escurça el text.'],
   minut: ['warning', 'ESPERA', 'Massa enviaments seguits', 'Espera un minut i torna-ho a provar. No ho repetirem sols.'],
   dia: ['warning', 'ESPERA', 'Has arribat al límit d’avui', 'Podràs tornar a enviar demà.'], // l'hora exacta es posa a explicacio()
   servei: ['error', 'RETORNAT', 'El servei no està disponible', 'Torna-ho a provar més tard.'],
@@ -464,6 +470,12 @@ function resultatGrup(cartes, motiu) {
   status.append(torna);
 }
 
+// Perquè l'historial ajunti tots els correus d'aquest enviament.
+function dadesHistorial() {
+  const lot = crypto.randomUUID();
+  if (desti === 'una') return { lot, grup: '', titol: assumpte.value };
+  return { lot, grup: agenda.grup(desti).nom, titol: ambNom(assumpte.value, { nom: '[nom]' }).slice(0, 200) };
+}
 // Prepara un correu per a cada persona i els envia.
 formulari.addEventListener('submit', e => {
   e.preventDefault();
@@ -474,9 +486,11 @@ formulari.addEventListener('submit', e => {
   let clau = '';
   if (!compte) clau = clauApi.value.trim();
   clauApi.value = '';
+  const comu = { adjunts: adjunts.map(a => ({ nom: a.nom, contingut: a.contingut })) };
+  if (compte) comu.enviament = dadesHistorial();
   const cartes = qui.map(p => ({
     qui: p.nom || p.correu,
-    cos: { destinatari: p.correu, assumpte: ambNom(assumpte.value, p), text: ambNom(text.value, p) }
+    cos: { destinatari: p.correu, assumpte: ambNom(assumpte.value, p), text: ambNom(text.value, p), ...comu }
   }));
   envia(cartes, clau);
 });

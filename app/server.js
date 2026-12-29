@@ -7,7 +7,10 @@ const policy = require('../base-haraka/plugins/client_policy');
 const { validMessage, mailbox } = require('./validation');
 const { createTransport } = require('./smtp');
 const { createAccounts } = require('./comptes');
+const { apunta } = require('./historial');
 
+// Una petició amb 5 MB de fitxers n'ocupa uns 7, perquè van en base64. nginx té el mateix màxim.
+const PETICIO_AMB_FITXERS = '8mb';
 const POLITICA_CONTINGUT = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 
 // L'esquema 2 és el que comparteixen aquesta web i Haraka.
@@ -85,7 +88,8 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now, portal = 
     try {
       const result = await transport.sendMail({ from: client.authorized_from, to: body.destinatari,
         auth: { user: policy.GRANT_USER, pass: token },
-        envelope: { from: client.authorized_from, to: [body.destinatari] }, subject: body.assumpte, text: body.text });
+        envelope: { from: client.authorized_from, to: [body.destinatari] }, subject: body.assumpte, text: body.text,
+        attachments: (body.adjunts || []).map(a => ({ filename: a.nom, content: a.contingut, encoding: 'base64' })) });
       if (!result.accepted?.length) throw new Error('Not accepted');
       return { status: 200, codi: 'acceptat' };
     } catch { return { status: 503, codi: 'incert', error: 'No s’ha pogut confirmar l’acceptació SMTP. No repeteixis automàticament l’enviament.' }; }
@@ -101,14 +105,16 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now, portal = 
     if (limited('client:' + client.usuari)) return massa(res);
     res.locals.client = client;
     next();
-  }, express.json({ limit: '128kb', strict: true }), async (req, res) => {
+  }, express.json({ limit: PETICIO_AMB_FITXERS, strict: true }), async (req, res) => {
     const result = await deliver(res.locals.client, req.body);
+    // A l'historial, només els que han sortit o potser han sortit.
+    if (['acceptat', 'incert'].includes(result.codi)) apunta(db, res.locals.client.usuari, req.body, result.codi, now());
     if (result.retry) res.set('Retry-After', String(result.retry));
     if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ estat: 'acceptat', missatge: 'Missatge acceptat pel servidor SMTP. El lliurament encara no està confirmat.' });
   });
 
-  app.use('/api/compte', createAccounts({ db, limited, deliver, now, portal, remitent }));
+  app.use('/api/compte', createAccounts({ db, limited, deliver, now, portal, remitent, midaPeticio: PETICIO_AMB_FITXERS }));
   app.use(express.static(path.join(__dirname, 'public'), { etag: false, index: 'index.html' }));
   app.use((req, res) => res.status(404).json({ error: 'Recurs inexistent.' }));
 

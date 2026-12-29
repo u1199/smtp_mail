@@ -20,7 +20,11 @@ Contracte HTTP i portal conservats. La branca nova usa política i quota compart
 }
 ```
 
-Un destinatari ASCII simple sense nom visible ni llistes. Assumpte obligatori, màxim 200 caràcters, sense salts de línia. Text obligatori, màxim 100.000 bytes UTF-8. Petició JSON màxima 128 KiB. Camps desconeguts, HTML, adjunts, capçaleres arbitràries i contingut `raw` es rebutgen en aquest increment. És un subconjunt del producte aprovat: els requisits Q3–Q10 no queden cancel·lats ni completats.
+Un destinatari ASCII simple sense nom visible ni llistes. Assumpte obligatori, màxim 200 caràcters, sense salts de línia. Text obligatori, màxim 100.000 bytes UTF-8. Petició JSON màxima 8 MB. Camps desconeguts, HTML, capçaleres arbitràries i contingut `raw` es rebutgen en aquest increment. És un subconjunt del producte aprovat: els requisits Q3–Q10 no queden cancel·lats ni completats.
+
+`adjunts` és opcional: una llista de `{ "nom": "foto.jpg", "contingut": "..." }`, amb el contingut en base64. Màxim 10 fitxers i 5 MB entre tots, sense comptar el base64. S’accepten fotos (JPG, PNG, GIF, WebP, HEIC), PDF, TXT, CSV i documents de Word, Excel, PowerPoint i OpenDocument. El nom no pot portar barres ni caràcters de control.
+
+Els enviaments acceptats o incerts amb la clau d’un compte del portal surten al seu historial: data, assumpte, destinatari, resultat i noms dels fitxers. El text i els fitxers no s’hi guarden, i cada entrada s’esborra al cap d’un any.
 
 `remitent` és opcional i només pot coincidir exactament amb la bústia autoritzada de SQLite. L’API fixa tant `From` com l’envelope; el remitent no s’infereix de dades HTTP. L’operador assigna la bústia després de comprovar-ne l’autorització.
 

@@ -81,7 +81,7 @@ test('API: invalid keys, missing data, injection, extra fields, unauthorized sen
   assert.equal((await f.send({ ...payload, raw: { path: '/etc/passwd' } })).status, 400);
   assert.equal((await f.send({ ...payload, remitent: 'altre@example.test' })).status, 403);
   assert.equal((await f.send('{bad json')).status, 400);
-  assert.equal((await f.send({ ...payload, text: 'a'.repeat(140000) })).status, 413);
+  assert.equal((await f.send({ ...payload, text: 'a'.repeat(9 * 1024 * 1024) })).status, 413);
   assert.equal(f.sent.length, 0);
 });
 test('API: suspended, revoked and unconfigured clients fail closed', async t => {

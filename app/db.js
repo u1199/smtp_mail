@@ -44,7 +44,13 @@ const ACCOUNTS = `
   -- Enllaços de confirmació pendents: quan caduquen i quants se n'han enviat.
   CREATE TABLE IF NOT EXISTS verificacions (
     compte TEXT PRIMARY KEY REFERENCES comptes(correu) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE,
-    expira INTEGER NOT NULL, enviats INTEGER NOT NULL, darrer INTEGER NOT NULL);`;
+    expira INTEGER NOT NULL, enviats INTEGER NOT NULL, darrer INTEGER NOT NULL);
+  -- Historial: una fila per correu. 'lot' ajunta els d'un mateix enviament a un grup.
+  CREATE TABLE IF NOT EXISTS enviaments (
+    compte TEXT NOT NULL REFERENCES comptes(correu) ON DELETE CASCADE, lot TEXT NOT NULL, destinatari TEXT NOT NULL,
+    assumpte TEXT NOT NULL, grup TEXT NOT NULL, adjunts TEXT NOT NULL, codi TEXT NOT NULL, quan INTEGER NOT NULL,
+    PRIMARY KEY(compte, lot, destinatari));
+  CREATE INDEX IF NOT EXISTS enviaments_quan ON enviaments(compte, quan);`;
 
 function openDb(filename = process.env.DB_PATH || defaultPath) {
   const db = new DatabaseSync(filename);
@@ -62,7 +68,8 @@ async function migrate(filename = process.env.DB_PATH || defaultPath, backupDir 
   const deClients = columnes('clients'), deComptes = columnes('comptes');
   let version = 0;
   if (columnes('api_schema').length) version = db.prepare('SELECT max(version) version FROM api_schema').get().version;
-  const comptesAlDia = deComptes.includes('organitzacio');
+  const teOrganitzacio = deComptes.includes('organitzacio');
+  const comptesAlDia = teOrganitzacio && columnes('enviaments').length > 0;
   if (version >= 2 && comptesAlDia) { db.close(); return null; }
 
   // Còpia de seguretat, i comprova que es pot llegir.
@@ -103,7 +110,7 @@ async function migrate(filename = process.env.DB_PATH || defaultPath, backupDir 
       INSERT INTO api_schema VALUES(2);`);
     // Comptes del portal. Als que ja existien els falta la columna de l'organització.
     db.exec(ACCOUNTS);
-    if (deComptes.length && !comptesAlDia) db.exec("ALTER TABLE comptes ADD COLUMN organitzacio TEXT NOT NULL DEFAULT ''");
+    if (deComptes.length && !teOrganitzacio) db.exec("ALTER TABLE comptes ADD COLUMN organitzacio TEXT NOT NULL DEFAULT ''");
     db.exec('COMMIT');
     return snapshot;
   } catch (error) { if (db.isTransaction) db.exec('ROLLBACK'); throw error; }

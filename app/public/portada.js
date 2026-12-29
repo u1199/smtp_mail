@@ -97,10 +97,10 @@ $('#reserva').addEventListener('click', async e => {
 /* ---------- taula de respostes de l'API: [codi, color, què vol dir, què has de fer] ---------- */
 const CODIS = [
   ['200', 'c2', 'Acceptat. No confirma que hagi arribat a la bústia.', 'Res, ja està.'],
-  ['400', 'c4', 'Falta alguna dada o està mal escrita.', 'Revisa l’adreça, l’assumpte i el text.'],
+  ['400', 'c4', 'Falta alguna dada o està mal escrita.', 'Revisa l’adreça, l’assumpte, el text i els fitxers.'],
   ['401', 'c4', 'La clau no hi és, està malament o s’ha anul·lat.', 'Comprova la clau.'],
   ['403', 'c4', 'El compte està suspès o l’adreça de sortida no està autoritzada.', 'Parla amb l’operador.'],
-  ['413', 'c4', 'La petició pesa més de 128 KiB.', 'Escurça el text.'],
+  ['413', 'c4', 'La petició pesa més de 8 MB.', 'Treu algun fitxer o escurça el text.'],
   ['429', 'c5', 'Has arribat al límit per minut o per dia.', 'Espera els segons que diu Retry-After.'],
   ['503', 'c5', 'El servei no respon o no sabem si ha sortit.', 'No ho repeteixis automàticament.']
 ];

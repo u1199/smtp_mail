@@ -1,10 +1,11 @@
 'use strict';
-// Comptes del portal: registre, sessió, clau API, agenda i enviament. Cada compte aprovat s'enllaça amb una fila de clients.
+// Comptes del portal: registre, sessió, clau API, agenda, enviament i historial. Cada compte aprovat s'enllaça amb una fila de clients.
 const express = require('express');
 const { randomBytes } = require('node:crypto');
 const { keyHash, newKey, passwordHash, passwordMatches } = require('./db');
 const { atomic, GRANT_USER } = require('../base-haraka/plugins/client_policy');
 const { mailbox } = require('./validation');
+const { enviamentValid, apunta, llegeix } = require('./historial');
 
 const MINUT = 60000, DIA = 24 * 60 * MINUT;
 const COOKIE = '__Host-sessio';
@@ -61,7 +62,7 @@ function llegeixToken(req) {
   return trobat?.[1];
 }
 
-function createAccounts({ db, limited, deliver, now, portal, remitent }) {
+function createAccounts({ db, limited, deliver, now, portal, remitent, midaPeticio }) {
   const router = express.Router();
   const massa = res => res.set('Retry-After', '60').status(429).json({ codi: 'minut', error: 'Massa peticions. Torna-ho a provar més tard.' });
 
@@ -70,7 +71,13 @@ function createAccounts({ db, limited, deliver, now, portal, remitent }) {
     // Exigir JSON (a més de SameSite=Strict) impedeix que un formulari d'una altra web actuï amb la sessió.
     if (req.method !== 'GET' && !req.is('application/json')) return res.status(415).json({ error: 'Cal enviar JSON.' });
     next();
-  }, express.json({ limit: '128kb', strict: true }));
+  });
+  // Les peticions grans, amb fitxers, només es llegeixen a /enviar i amb la sessió ja comprovada.
+  const llegeixJson = express.json({ limit: '128kb', strict: true });
+  router.use((req, res, next) => {
+    if (req.path === '/enviar') return next();
+    llegeixJson(req, res, next);
+  });
 
   /* ---------- registre i confirmació ---------- */
 
@@ -264,13 +271,26 @@ function createAccounts({ db, limited, deliver, now, portal, remitent }) {
   /* ---------- enviament ---------- */
 
   // Un destinatari per petició, amb la mateixa política i quota que la clau API.
-  router.post('/enviar', async (req, res) => {
+  router.post('/enviar', (req, res, next) => {
     const { compte } = res.locals;
     if (limited('portal-client:' + compte.client, 120)) return massa(res);
     if (!compte.active) return res.status(403).json({ codi: 'compte', error: 'Client no autoritzat.' });
-    const r = await deliver({ usuari: compte.client, authorized_from: compte.authorized_from, api_key_hash: compte.api_key_hash }, req.body);
+    next();
+  }, express.json({ limit: midaPeticio, strict: true }), async (req, res) => {
+    const { compte } = res.locals, { enviament, ...missatge } = req.body || {};
+    if (enviament !== undefined && !enviamentValid(enviament)) return res.status(400).json({ codi: 'camps', error: 'Enviament no vàlid.' });
+    const r = await deliver({ usuari: compte.client, authorized_from: compte.authorized_from, api_key_hash: compte.api_key_hash }, missatge);
+    if (r.codi !== 'camps') apunta(db, compte.client, missatge, r.codi, now(), enviament);
     if (r.retry) res.set('Retry-After', String(r.retry));
     res.status(r.status).json({ codi: r.codi, error: r.error });
+  });
+
+  /* ---------- historial ---------- */
+
+  router.get('/historial', (req, res) => {
+    const pagina = Number(req.query.pagina || 0);
+    if (!Number.isInteger(pagina) || pagina < 0 || pagina > 10000) return res.status(400).json({ error: 'Pàgina no vàlida.' });
+    res.json(llegeix(db, res.locals.compte.correu, pagina));
   });
   return router;
 }

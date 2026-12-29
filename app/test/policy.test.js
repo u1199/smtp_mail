@@ -133,6 +133,10 @@ test('real Haraka: API and SMTP share quota, isolate A/B, enforce senders and si
   const internal = await f.session('internal'); assert.equal(await internal.cmd('MAIL FROM:<a@example.test>'), 550);
   const unauth = await f.session(); assert.equal(await unauth.cmd('MAIL FROM:<a@example.test>'), 550);
 });
+test('real Haraka: 5 MB of attachments pass through API, STARTTLS and Haraka', async t => {
+  const f = await fixture(t), contingut = Buffer.alloc(5 * 1024 * 1024, 7).toString('base64');
+  assert.equal((await f.send('a', { adjunts: [{ nom: 'foto.jpg', contingut }] })).status, 200, f.output());
+});
 test('real Haraka: suspension, rotation, sender/limit changes and API revocation in open sessions', async t => {
   const f = await fixture(t), a = await f.session('a');
   f.db.exec("UPDATE clients SET active=0 WHERE usuari='a'");
