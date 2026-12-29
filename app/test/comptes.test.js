@@ -419,8 +419,7 @@ test('portal: adjunta una foto gran reduïda, l’envia a un grup i surt a l’h
     g.putImageData(d, 0, 0); return c.toDataURL('image/png').split(',')[1];
   }), 'base64');
   assert.ok(foto.length > 5 * 1024 * 1024);
-  await page.locator('#fotos').setInputFiles({ name: 'festa.png', mimeType: 'image/png', buffer: foto }); await page.locator('#adjunts li').waitFor();
-  await page.locator('#fitxers').setInputFiles([{ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, { name: 'joc.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
+  await page.locator('#fitxers').setInputFiles([{ name: 'festa.png', mimeType: 'image/png', buffer: foto }, { name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, { name: 'joc.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
   await page.locator('#adjunts li').nth(1).waitFor();
   assert.deepEqual(await page.locator('#p-adjunts li').allTextContents(), ['festa.jpg', 'programa.pdf']);
   assert.match(await page.locator('#fitxers-err').textContent(), /joc\.exe/);

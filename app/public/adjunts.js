@@ -36,10 +36,9 @@ function pinta() {
   }));
 }
 
-// Fa més petita una foto de mòbil, i passa a JPG els formats poc habituals. Si el navegador no la sap obrir, la deixa com està.
+// Fa més petita una foto de mòbil. Si el navegador no la sap obrir, la deixa com està.
 async function redueix(fitxer) {
-  const esFoto = fitxer.type.startsWith('image/') && fitxer.type !== 'image/gif'; // un GIF perdria l'animació
-  if (!esFoto || (TIPUS.test(fitxer.name) && fitxer.size < FOTO_GRAN)) return fitxer;
+  if (!/\.(jpe?g|png|webp|heic)$/i.test(fitxer.name) || fitxer.size < FOTO_GRAN) return fitxer;
   try {
     const foto = await createImageBitmap(fitxer);
     const escala = Math.min(1, COSTAT_MAXIM / Math.max(foto.width, foto.height));
@@ -49,7 +48,7 @@ async function redueix(fitxer) {
     pinzell.fillRect(0, 0, llenc.width, llenc.height);
     pinzell.drawImage(foto, 0, 0, llenc.width, llenc.height);
     const petita = await new Promise(fet => llenc.toBlob(fet, 'image/jpeg', .85));
-    if (petita && (petita.size < fitxer.size || !TIPUS.test(fitxer.name))) return new File([petita], fitxer.name.replace(/\.\w+$/, '') + '.jpg');
+    if (petita && petita.size < fitxer.size) return new File([petita], fitxer.name.replace(/\.\w+$/, '.jpg'));
   } catch { /* es queda l'original */ }
   return fitxer;
 }
@@ -69,10 +68,10 @@ const netejaNom = nom => nom.replace(/[\\/:*?"<>|\x00-\x1f\x7f\u200b-\u200f\u202
 
 // Afegeix un fitxer. Retorna el motiu si no pot, o '' si ha anat bé.
 async function afegeix(original) {
-  const fitxer = await redueix(original);
-  if (!TIPUS.test(fitxer.name)) return `«${original.name}» no es pot adjuntar. Pots enviar fotos, PDF, documents, fulls de càlcul i presentacions.`;
+  if (!TIPUS.test(original.name)) return `«${original.name}» no es pot adjuntar. Pots enviar fotos, PDF, documents, fulls de càlcul i presentacions.`;
   if (!original.size) return `«${original.name}» és buit.`;
   if (adjunts.length >= MAX_FITXERS) return `Com a màxim hi caben ${compta(MAX_FITXERS, 'fitxer', 'fitxers')}.`;
+  const fitxer = await redueix(original);
   const total = adjunts.reduce((suma, a) => suma + a.mida, fitxer.size);
   if (total > MAX_BYTES) return `«${original.name}» no hi cap: entre tots els fitxers poden fer 5 MB.`;
   try {
@@ -81,16 +80,13 @@ async function afegeix(original) {
   return '';
 }
 
-// Els dos botons, fotos i fitxers, fan el mateix.
-async function afegeixTriats(e) {
-  const camp = e.currentTarget, triats = [...camp.files], botons = [$('#fotos'), $('#fitxers'), $('#enviar')];
+$('#fitxers').addEventListener('change', async e => {
+  const camp = e.currentTarget, triats = [...camp.files], boto = $('#enviar');
   camp.value = ''; // així es pot tornar a triar el mateix fitxer
-  for (const b of botons) b.disabled = true;
+  camp.disabled = boto.disabled = true;
   let motiu = '';
   for (const fitxer of triats) motiu = await afegeix(fitxer) || motiu;
-  for (const b of botons) b.disabled = false;
-  error($('#fitxers'), motiu);
+  camp.disabled = boto.disabled = false;
+  error(camp, motiu);
   canviat();
-}
-$('#fotos').addEventListener('change', afegeixTriats);
-$('#fitxers').addEventListener('change', afegeixTriats);
+});
