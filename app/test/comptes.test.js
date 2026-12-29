@@ -9,6 +9,7 @@ const { chromium } = require('@playwright/test');
 const { migrate, openDb, newKey, keyHash } = require('../db');
 const { createApp } = require('../server');
 const CORREU = 'persona@example.test', CONTRASENYA = 'contrasenya-sintetica';
+// Munta una web de prova: base de dades temporal, correu fals (només apunta què s'envia) i dreceres.
 async function fixture(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proj2-comptes-')), filename = path.join(dir, 'clients.db');
   await migrate(filename);
@@ -18,8 +19,11 @@ async function fixture(t, options = {}) {
   const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(async () => { app.locals.dispose(); await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  // Dreceres: cridar l'API, revisa.js, registrar-se, entrar, fer una alta completa i enviar amb clau.
   const crida = async (method, ruta, body = {}, galeta = '', headers = {}) => {
-    const r = await fetch(base + '/api/compte' + ruta, { method, headers: { 'Content-Type': 'application/json', Cookie: galeta, ...headers }, body: method === 'GET' ? undefined : JSON.stringify(body) });
+    const opcions = { method, headers: { 'Content-Type': 'application/json', Cookie: galeta, ...headers } };
+    if (method !== 'GET') opcions.body = JSON.stringify(body);
+    const r = await fetch(base + '/api/compte' + ruta, opcions);
     return { status: r.status, cos: await r.json(), galeta: r.headers.get('set-cookie') };
   };
   const revisa = (args, input) => spawnSync(process.execPath, [path.resolve(__dirname, '../revisa.js'), ...args], { env: { ...process.env, DB_PATH: filename }, input, encoding: 'utf8' });
@@ -31,6 +35,8 @@ async function fixture(t, options = {}) {
   const correus = () => sent.filter(m => !/Confirma/.test(m.subject));
   return { enllac, correus, db, base, sent, crida, revisa, registra, entra, alta, api };
 }
+
+// ---- Servidor: comptes i agenda ----
 test('comptes: registre pendent, revisió de l’operador i inici de sessió', async t => {
   const f = await fixture(t);
   assert.equal((await f.registra()).status, 202);
@@ -111,6 +117,8 @@ test('comptes: distingeix el correu que no ha sortit del que no se sap', async t
   assert.equal((await f.crida('POST', '/enviar', missatge, sessio)).cos.codi, 'dia');
   assert.equal((await f.crida('POST', '/enviar', { ...missatge, destinatari: 'a@b.c,d@e.f' }, sessio)).cos.codi, 'camps');
 });
+
+// ---- Base de dades ----
 test('migració: esquema 2 ja desplegat -> comptes, amb còpia, dades intactes i repetible', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proj2-comptes-')), filename = path.join(dir, 'clients.db');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -131,6 +139,8 @@ test('migració: esquema 2 ja desplegat -> comptes, amb còpia, dades intactes i
   assert.equal(db.prepare('SELECT count(*) n FROM comptes').get().n, 0);
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok'); db.close();
 });
+
+// ---- Web en un navegador real ----
 test('portal: registre, sessió, grup, clau i sortida en un navegador real', async t => {
   const f = await fixture(t), browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
@@ -229,6 +239,8 @@ test('portal: errors concrets, tornar enrere i sobre centrat sota cada dibuix', 
     });
   }
 });
+
+// ---- Altes amb correu de confirmació ----
 test('altes: l’enllaç i la contrasenya creen un client propi amb límit de 50, un sol cop', async t => {
   let ara = Date.now(); const f = await fixture(t, { now: () => ara });
   f.db.prepare("INSERT INTO clients(usuari,authorized_from) VALUES('persona','x@example.test')").run();
@@ -262,6 +274,8 @@ test('altes: enllaç caducat, l’última sol·licitud mana, límit d’enviamen
   f.db.prepare("UPDATE clients SET active=0 WHERE usuari='laremesa-altes'").run();
   assert.equal((await f.registra('altra@example.test')).status, 503); assert.equal(f.sent.length, 4);
 });
+
+// ---- Web en un navegador real: noms, recàrrega i salutació ----
 test('portal: {{nom}} surt bé amb qualsevol manera d’escriure’l i avisa si no pot', async t => {
   const { posaNom } = await import('../public/eines.js');
   for (const [text, nom, surt] of [['Hola {{nom}},', 'Bar $& Pep', 'Hola Bar $& Pep,'], ['{{ Nom }} {name} [nom] {{NOMBRE}}', 'Eva', 'Eva Eva Eva Eva'],

@@ -29,6 +29,8 @@
 # early_talker
 # helo.checks
 # see 'haraka -h tls' before enabling!
+# tls: xifra la connexio. require_tls: rebutja qui no la xifri.
+# auth_clients: usuari, contrasenya i limits de cada client (plugin propi).
   tls
   require_tls
   auth_clients
@@ -39,12 +41,12 @@
 # auth/flat_file
 # auth/auth_proxy
 
-#relay
+# relay: les IP de relay_acl_allow envien sense contrasenya. Ara no n'hi ha cap.
 relay
 
 # MAIL FROM
 # ----------
-# mail_from.is_resolvable -> de moment comentem, perque si no ho rebutjara per no tenir un domini real
+# mail_from.is_resolvable   (desactivat: nomes envien clients amb contrasenya i remitent autoritzat)
 # spf
 
 # RCPT TO
@@ -58,6 +60,7 @@ rcpt_to.in_host_list
 # attachment
 # bounce
 # clamd
+# dkim: signa els correus que surten.
   dkim
 # headers
 # limit
@@ -69,4 +72,5 @@ rcpt_to.in_host_list
 # ----------
 # queues: discard  qmail-queue  quarantine  smtp_forward  smtp_proxy
 # Queue mail via smtp - see config/smtp_forward.ini for where your mail goes
+# Desactivat: Haraka lliura directament al servidor de cada destinatari.
 # queue/smtp_forward

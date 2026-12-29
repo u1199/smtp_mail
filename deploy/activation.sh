@@ -1,12 +1,15 @@
 #!/bin/bash
-# Shared activation barrier. Sourcing is read-only. Uses persistent manager-side
-# conditions: service UIDs cannot traverse the private deployment state directory.
+# Tanca i obre l'API i Haraka durant el desplegament. Carregar aquest fitxer no canvia res.
+# Mentre existeixi el fitxer 'admission-blocked', systemd no els deixa arrencar, ni tan sols si es reinicia el servidor.
+
+# Valors per defecte. Els tests en posen uns altres.
 admission_defaults() {
   state_dir=${state_dir:-/var/lib/proj2-deploy}
   unit_dir=${unit_dir:-/etc/systemd/system}
   api_unit=${api_unit:-proj2-api}
   smtp_unit=${smtp_unit:-proj2-haraka}
 }
+# Posa el bloqueig.
 admission_gate() {
   admission_defaults
   install -d -m 0700 "$state_dir"
@@ -19,6 +22,7 @@ admission_gate() {
   done
   systemctl daemon-reload
 }
+# Atura els dos serveis i comprova que no en quedi cap procés.
 admission_stop() {
   local unit status
   for unit in "$api_unit" "$smtp_unit"; do
@@ -31,20 +35,23 @@ admission_stop() {
     [[ $(systemctl show "$unit" -p MainPID --value) == 0 ]] || return 1
   done
 }
+# Bloqueja i atura: és el que crida deploy.sh.
 admission_begin() {
   admission_gate
   admission_stop
 }
+# Si el desplegament falla: tot aturat i bloquejat.
 admission_fail_closed() {
   admission_defaults
-  # Marker first, even if a later daemon-reload or stop fails.
+  # Primer el bloqueig, per si falla l'aturada.
   install -d -m 0700 "$state_dir"
   : > "$state_dir/admission-blocked"
   systemctl stop "$api_unit" "$smtp_unit"
 }
+# Treu el bloqueig i engega primer Haraka i després l'API.
 admission_open() {
   admission_defaults
-  # Caller must validate schema, both plugin copies, runtime and service access.
+  # Abans de cridar-la, deploy.sh ja ho ha de tenir tot comprovat.
   [[ -f "$state_dir/admission-blocked" ]] || return 1
   local unit
   for unit in "$smtp_unit" "$api_unit"; do

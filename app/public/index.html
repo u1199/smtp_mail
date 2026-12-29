@@ -6,6 +6,7 @@
 <title>La Remesa</title>
 <link rel="icon" href="/icona.svg" type="image/svg+xml">
 <meta name="description" content="Envia per correu els avisos de la teva comunitat o del teu negoci, a mà o des de la teva web.">
+<!-- Va abans del CSS perquè decideix què s'amaga mentre es carrega. -->
 <script src="/arrencada.js"></script>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/portal.js"></script>
@@ -13,7 +14,7 @@
 <body>
 <a class="skip" href="#contingut">Salta al contingut</a>
 <header><div class="wrap">
- <a class="marca" href="#inici"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path class="l-creix" fill="#ffcb3d" d="M3 6h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3z"/><path fill="#ffcb3d" d="M3 6h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3z"/><path fill="#d99b0c" d="M10 15h28v19H10z"/><path class="l-solapa" fill="#ffe6a3" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M10 15h28L24 27z"/><g class="l-carta"><path fill="#fff" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M14 17h20v15H14z"/><path stroke="#d5301b" stroke-width="2.6" d="M18 22h12"/></g><path fill="#fff" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M10 15l14 12 14-12v19H10z"/></svg>La Remesa</a>
+ <a class="marca" href="#inici"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path class="l-creix" fill="#ffcb3d" d="M3 6h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3z"/><use href="#l-segell"/><path fill="#d99b0c" d="M10 15h28v19H10z"/><path class="l-solapa" fill="#ffe6a3" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M10 15h28L24 27z"/><g class="l-carta"><path fill="#fff" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M14 17h20v15H14z"/><path stroke="#d5301b" stroke-width="2.6" d="M18 22h12"/></g><path fill="#fff" stroke="#2a0f2e" stroke-width="2.4" stroke-linejoin="round" d="M10 15l14 12 14-12v19H10z"/></svg>La Remesa</a>
  <nav aria-label="Principal" id="nav-sec"><a href="#com">Com funciona</a><a href="#usos">Què hi pots enviar</a><a href="#dev">Desenvolupadors</a><a class="petita" href="#entra">Inicia la sessió</a><a class="petita" href="#registre">Crea un compte</a></nav>
  <div class="compte" id="nav-fora"><a class="pill clar petit" href="#entra">Inicia la sessió</a><a class="pill groc petit" href="#registre">Crea un compte</a></div>
  <button class="pill clar petit" id="obre-menu" type="button" aria-expanded="false" aria-controls="nav-sec">Menú</button>
@@ -21,7 +22,9 @@
 </div></header>
 <nav id="menu-compte" aria-label="El teu compte" hidden><div class="wrap"><a href="#panell">Escriu</a><a href="#gent">Contactes i grups</a><a href="#dev">API</a></div></nav>
 <main id="contingut">
+<!-- Dibuixos que es repeteixen: es posen amb <use href="#nom"> -->
 <svg class="defs" aria-hidden="true">
+ <path id="l-segell" fill="#ffcb3d" d="M3 6h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3h1.3a1.7 1.7 0 0 0 3.4 0h1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3v1.3a1.7 1.7 0 0 0 0 3.4v1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3h-1.3a1.7 1.7 0 0 0-3.4 0h-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3v-1.3a1.7 1.7 0 0 0 0-3.4v-1.3z"/>
  <symbol id="ones" viewBox="0 0 1400 520"><path d="M0 60q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 160q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 260q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 360q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0M0 460q70-60 140 0t140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0 140 0"/></symbol>
  <symbol id="s-carta" viewBox="0 0 200 240"><path fill="#ffcb3d" d="M0 0h200v240H0z"/><circle cx="100" cy="112" r="78" fill="#ffdf85"/><path fill="#b92512" d="M34 82h132v92H34z"/><path fill="#d5301b" d="M34 82l66 54 66-54v92H34z"/><path fill="#fff" d="M48 50h104v46l-52 40-52-40z"/><path d="M64 70h72M64 86h50" stroke="#2338d6" stroke-width="7"/><path fill="#d5301b" d="M34 174l54-48 12 10 12-10 54 48z"/><text x="100" y="218" text-anchor="middle" font-size="22" font-weight="800" fill="#2a0f2e">La Remesa</text></symbol>
  <symbol id="s-avis" viewBox="0 0 200 240"><path fill="#ffcb3d" d="M0 0h200v240H0z"/><path fill="#f5b81c" d="M0 176h200v64H0z"/><path fill="#b92512" d="M100 104l68-32v78l-68 36z"/><path fill="#d5301b" d="M100 104L32 72v78l68 36z"/><path fill="#ff7d66" d="M32 72l68-32 68 32-68 32z"/><path fill="#fff" d="M60 59l68 32v26l16-7V84L76 51z"/><g class="fet"><circle cx="52" cy="150" r="27" fill="#2338d6"/><path d="M40 150l9 9 16-18" fill="none" stroke="#fff" stroke-width="7"/></g><text x="16" y="224" font-size="24" font-weight="800" fill="#2a0f2e">Comandes</text></symbol>
@@ -29,6 +32,7 @@
  <symbol id="s-hora" viewBox="0 0 200 240"><path fill="#2338d6" d="M0 0h200v240H0z"/><path fill="#1a2aa6" d="M0 182h200v58H0z"/><g class="rellotge"><path d="M62 176l-14 20M138 176l14 20" stroke="#ffcb3d" stroke-width="12" stroke-linecap="round"/><circle cx="54" cy="56" r="22" fill="#ffcb3d"/><circle cx="146" cy="56" r="22" fill="#ffcb3d"/><circle cx="100" cy="118" r="70" fill="#d5301b"/><circle cx="100" cy="118" r="52" fill="#fff"/><path d="M100 74v8M100 154v8M56 118h8M136 118h8" stroke="#2a0f2e" stroke-width="6"/><path d="M100 118l22 14" stroke="#2a0f2e" stroke-width="8" stroke-linecap="round"/><path class="agulla" d="M100 118V84" stroke="#d5301b" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="118" r="7" fill="#2a0f2e"/></g><text x="16" y="225" font-size="24" font-weight="800" fill="#fff">Recordatoris</text></symbol>
 </svg>
 
+<!-- ===== Portada (#inici) ===== -->
 <div id="v-inici" data-vista>
  <section class="band hero perf" aria-labelledby="t-hero">
   <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg>
@@ -73,9 +77,9 @@
    <h2 id="t-usos">Què hi pots enviar?</h2>
    <p class="sub">Aquí tens unes quantes idees. La resta les poses tu.</p>
    <div class="fila">
-    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><path fill="#ffcb3d" d="M0 0h200v240H0z"/><path fill="#f5b81c" d="M0 176h200v64H0z"/><path fill="#b92512" d="M100 104l68-32v78l-68 36z"/><path fill="#d5301b" d="M100 104L32 72v78l68 36z"/><path fill="#ff7d66" d="M32 72l68-32 68 32-68 32z"/><path fill="#fff" d="M60 59l68 32v26l16-7V84L76 51z"/><g class="fet"><circle cx="52" cy="150" r="27" fill="#2338d6"/><path d="M40 150l9 9 16-18" fill="none" stroke="#fff" stroke-width="7"/></g><text x="16" y="224" font-size="24" font-weight="800" fill="#2a0f2e">Comandes</text></svg></span><h3>Confirmar una comanda</h3><p>El client compra o reserva i rep un correu que diu que tot ha anat bé.</p></article>
-    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><path fill="#ffb3ad" d="M0 0h200v240H0z"/><circle cx="152" cy="48" r="24" fill="#ffcb3d"/><path fill="#f58e86" d="M0 104h44v90H0zM160 88h40v106h-40z"/><path fill="#2338d6" d="M42 56h118v138H42z"/><path fill="#1a2aa6" d="M132 56h28v138h-28z"/><path fill="#2a0f2e" d="M34 46h134v14H34z"/><g fill="#ffcb3d"><path class="llum" d="M56 76h22v26H56z"/><path class="llum c" d="M94 76h22v26H94z"/><path class="llum d" d="M56 116h22v26H56z"/><path class="llum b" d="M94 116h22v26H94z"/></g><path fill="#fff" d="M50 104h34v5H50zM88 104h34v5H88zM50 144h34v5H50zM88 144h34v5H88z"/><path fill="#d5301b" d="M74 158h24v36H74z"/><path fill="#fff" d="M0 194h200v46H0z"/><text x="16" y="225" font-size="24" font-weight="800" fill="#2a0f2e">Comunitats</text></svg></span><h3>Avisar els veïns</h3><p>Obres, talls d’aigua o reunions, sense penjar cap paper a l’ascensor.</p></article>
-    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><path fill="#2338d6" d="M0 0h200v240H0z"/><path fill="#1a2aa6" d="M0 182h200v58H0z"/><g class="rellotge"><path d="M62 176l-14 20M138 176l14 20" stroke="#ffcb3d" stroke-width="12" stroke-linecap="round"/><circle cx="54" cy="56" r="22" fill="#ffcb3d"/><circle cx="146" cy="56" r="22" fill="#ffcb3d"/><circle cx="100" cy="118" r="70" fill="#d5301b"/><circle cx="100" cy="118" r="52" fill="#fff"/><path d="M100 74v8M100 154v8M56 118h8M136 118h8" stroke="#2a0f2e" stroke-width="6"/><path d="M100 118l22 14" stroke="#2a0f2e" stroke-width="8" stroke-linecap="round"/><path class="agulla" d="M100 118V84" stroke="#d5301b" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="118" r="7" fill="#2a0f2e"/></g><text x="16" y="225" font-size="24" font-weight="800" fill="#fff">Recordatoris</text></svg></span><h3>Recordar una cita</h3><p>Un correu el dia abans, perquè ningú no s’oblidi de l’hora ni d’un pagament.</p></article>
+    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-avis"/></svg></span><h3>Confirmar una comanda</h3><p>El client compra o reserva i rep un correu que diu que tot ha anat bé.</p></article>
+    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-casa"/></svg></span><h3>Avisar els veïns</h3><p>Obres, talls d’aigua o reunions, sense penjar cap paper a l’ascensor.</p></article>
+    <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-hora"/></svg></span><h3>Recordar una cita</h3><p>Un correu el dia abans, perquè ningú no s’oblidi de l’hora ni d’un pagament.</p></article>
     <article><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><path fill="#d5301b" d="M0 0h200v240H0z"/><path fill="#b92512" d="M0 182h200v58H0z"/><g transform="translate(56 52) rotate(-14)"><path fill="#fff" d="M-34-23h68v46h-68z"/><path d="M-34-23L0 4l34-27" fill="none" stroke="#2a0f2e" stroke-width="5"/></g><g transform="translate(146 58) rotate(12)"><path fill="#ffb3ad" d="M-34-23h68v46h-68z"/><path d="M-34-23L0 4l34-27" fill="none" stroke="#2a0f2e" stroke-width="5"/></g><g transform="translate(52 142) rotate(10)"><path fill="#ffb3ad" d="M-34-23h68v46h-68z"/><path d="M-34-23L0 4l34-27" fill="none" stroke="#2a0f2e" stroke-width="5"/></g><g transform="translate(150 144) rotate(-12)"><path fill="#fff" d="M-34-23h68v46h-68z"/><path d="M-34-23L0 4l34-27" fill="none" stroke="#2a0f2e" stroke-width="5"/></g><g class="mes"><circle cx="100" cy="100" r="42" fill="#ffcb3d"/><path d="M100 78v44M78 100h44" stroke="#2a0f2e" stroke-width="12" stroke-linecap="round"/></g><text x="16" y="225" font-size="24" font-weight="800" fill="#fff">I molt més!</text></svg></span><h3>I el que se t’acudeixi</h3><p>Convocatòries, horaris nous, benvingudes, incidències… Si es pot escriure, es pot enviar.</p></article>
    </div>
   </div>
@@ -100,6 +104,7 @@
  </section>
 </div>
 
+<!-- ===== Desenvolupadors (#dev) ===== -->
 <section id="v-dev" class="docs" data-vista hidden aria-labelledby="t-dev">
  <div class="wrap">
   <h1 id="t-dev">Desenvolupadors</h1>
@@ -164,6 +169,8 @@
   <p class="nota-dev">Cada petició porta un sol destinatari i text pla. El camp <code>remitent</code> és opcional i ha de coincidir amb l’adreça autoritzada. Repetir una petició pot duplicar el correu. <code>GET /api/salut</code> respon si l’API funciona, però no comprova el lliurament.</p>
  </div>
 </section>
+
+<!-- ===== Inicia la sessió (#entra) ===== -->
 <section id="v-entra" class="acces" data-vista hidden aria-labelledby="t-entra">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-carta"/></svg></span>
   <a class="enllac torna" href="#inici">← Torna a l’inici</a>
@@ -178,6 +185,8 @@
   <p class="peu">Encara no tens compte? <a class="enllac" href="#registre">Crea'n un</a></p>
  </div></div>
 </section>
+
+<!-- ===== Crea un compte (#registre) ===== -->
 <section id="v-registre" class="acces" data-vista hidden aria-labelledby="t-registre">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-casa"/></svg></span>
   <a class="enllac torna" href="#inici">← Torna a l’inici</a>
@@ -195,6 +204,8 @@
   <p class="peu">Ja tens compte? <a class="enllac" href="#entra">Inicia la sessió</a></p>
  </div></div>
 </section>
+
+<!-- ===== Activa el compte (#confirma) ===== -->
 <section id="v-confirma" class="acces" data-vista hidden aria-labelledby="t-activa">
  <svg class="ones" viewBox="0 0 1400 520" aria-hidden="true"><use href="#ones"/></svg><div class="targeta"><div><span class="dent"><svg viewBox="0 0 200 240" aria-hidden="true"><use href="#s-carta"/></svg></span>
   <a class="enllac torna" href="#inici">← Torna a l’inici</a>
@@ -207,6 +218,8 @@
   </form>
  </div></div>
 </section>
+
+<!-- ===== Escriu un correu (#panell) i prova la clau (#prova) ===== -->
 <section id="v-panell" class="panell" data-vista hidden aria-labelledby="t-panell">
  <div class="wrap">
   <a class="enllac torna" id="torna-dev" href="#dev">← Torna a Desenvolupadors</a>
@@ -234,6 +247,7 @@
  </div>
 </section>
 
+<!-- ===== Contactes i grups (#gent) ===== -->
 <section id="v-gent" class="panell" data-vista hidden aria-labelledby="t-gent">
  <div class="wrap">
   <h1 id="t-gent">Contactes i grups</h1>
@@ -256,6 +270,7 @@
 </section>
 
 </main>
+<!-- Finestra de «Segur que…?»: funció confirma() d'eines.js -->
 <dialog id="confirma" aria-labelledby="t-confirma"><h2 id="t-confirma"></h2><p id="confirma-text"></p><form method="dialog" class="accions"><button class="pill fosc" value="si" id="confirma-si"></button><button class="pill clar" value="no" autofocus>Cancel·la</button></form></dialog>
 <footer><div class="wrap"><span>© 2026 La Remesa</span></div></footer>
 </body>

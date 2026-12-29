@@ -7,7 +7,6 @@
 --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,Menlo,monospace;
 --surt:cubic-bezier(.2,.8,.2,1);--rebot:cubic-bezier(.3,1.5,.5,1)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:136px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -46,7 +45,6 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 
 /* ---- portada ---- */
 .hero{background:var(--red);color:#fff;overflow:hidden;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(80px,9vw,120px)}
-.banda{position:relative}
 .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(36px,5vw,72px);align-items:center}
 .hero .sub{color:#fff}
 .ones{position:absolute;left:-12%;width:124%;top:6%;height:auto;stroke:var(--red2);stroke-width:13;fill:none;animation:onades 16s ease-in-out infinite alternate}
@@ -74,8 +72,8 @@ header :focus-visible,.hero :focus-visible,.final :focus-visible{outline-color:#
 /* ---- segells ---- */
 .dent{--p:6px;display:block;background:#fff;padding:12px;-webkit-mask:linear-gradient(#000 0 0) center/calc(100% - 2*var(--p)) calc(100% - 2*var(--p)) no-repeat,radial-gradient(circle closest-side,transparent 66%,#000 70%) calc(-1*var(--p)) calc(-1*var(--p))/calc(2*var(--p)) calc(2*var(--p)) round;mask:linear-gradient(#000 0 0) center/calc(100% - 2*var(--p)) calc(100% - 2*var(--p)) no-repeat,radial-gradient(circle closest-side,transparent 66%,#000 70%) calc(-1*var(--p)) calc(-1*var(--p))/calc(2*var(--p)) calc(2*var(--p)) round}
 .dent svg{display:block;width:100%;height:auto}
-.mata circle,.mata path,.cop circle,.cop path{fill:none;stroke:currentColor;stroke-width:2.4}
-.mata text,.cop text{fill:currentColor;font:700 11px var(--sans);text-anchor:middle}
+.mata circle,.mata path{fill:none;stroke:currentColor;stroke-width:2.4}
+.mata text{fill:currentColor;font:700 11px var(--sans);text-anchor:middle}
 
 /* ---- recorregut ---- */
 .viatge{background:var(--rosa);position:relative}
@@ -141,20 +139,20 @@ input,textarea{display:block;width:100%;margin-top:7px;font:inherit;font-size:16
 textarea{resize:vertical;min-height:200px}
 input:focus,textarea:focus{outline:none;border-color:var(--blau);box-shadow:0 0 0 4px var(--t-blau)}
 [aria-invalid=true]{border-color:var(--acc)}
-.ajuda,.compta,.mostra{font-size:14px;color:var(--soft);margin-top:6px}.compta{margin:0;font-variant-numeric:tabular-nums}
+.ajuda,.compta{font-size:14px;color:var(--soft);margin-top:6px}.compta{margin:0;font-variant-numeric:tabular-nums}
 .compta[data-nivell=alt]{color:var(--warn)}.compta[data-nivell=ple]{color:var(--acc);font-weight:650}
 .err{font-size:15px;font-weight:600;color:var(--acc);margin-top:6px}.err:empty{display:none}
 button.envia{width:100%;min-height:54px;border:0;border-radius:999px;background:var(--red);color:#fff;font:inherit;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background-color .2s}
 button.envia:hover{background:var(--red2)}button.envia:disabled{cursor:wait;background:var(--red2)}
 .roda{width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gira .7s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}
 .missatge{margin-top:16px;padding:16px 18px;border-radius:14px;font-size:16px;display:grid;gap:5px;background:var(--t-blau)}.missatge:empty{display:none}
-.missatge strong{font-weight:750}.missatge small{font-size:14px;color:var(--soft)}
+.missatge strong{font-weight:750}
 .missatge[data-kind=success]{background:var(--t-ok)}.missatge[data-kind=error]{background:var(--t-acc)}.missatge[data-kind=warning]{background:var(--t-warn)}
 .missatge[data-kind=success] strong{color:var(--ok)}.missatge[data-kind=error] strong{color:var(--acc)}.missatge[data-kind=warning] strong{color:var(--warn)}
 
 /* ---- panell ---- */
 .panell{background:var(--rosa);min-height:calc(100vh - 68px);padding:clamp(32px,5vw,60px) max(5vw,20px) 100px}
-.panell h1,.docs h1{font-size:clamp(32px,3.8vw,46px)}.panell-cap p{color:var(--soft);margin-top:10px}
+.panell h1,.docs h1{font-size:clamp(32px,3.8vw,46px)}
 .panell-g{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:start}
 .panell form{background:var(--card);border-radius:24px;padding:clamp(20px,3vw,34px)}
 .de-fix{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-bottom:16px;margin-bottom:18px;border-bottom:2px solid var(--line)}.de-fix span{color:var(--soft)}
@@ -187,14 +185,6 @@ td:first-child{font-weight:800;font-size:19px;width:4em}.c2{color:var(--ok)}.c4{
 .limits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:24px}.limits b{display:block;font-size:clamp(30px,3.6vw,46px);font-weight:800;letter-spacing:-.04em;line-height:1.1}.limits span,.nota-dev{color:var(--soft);font-size:16px}
 .nota-dev{margin-top:26px;max-width:76ch}code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
 
-/* ---- simulador (només a la proposta) ---- */
-.sim{position:fixed;right:16px;bottom:16px;z-index:30;width:min(380px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}.sim>*{pointer-events:auto}
-.sim>button{background:var(--card);color:var(--ink);border:2px dashed var(--acc)}
-.sim-cos{margin-bottom:10px;background:var(--card);border:2px dashed var(--acc);border-radius:20px;padding:18px;max-height:70vh;overflow:auto}
-.sim-cos p{font-size:14px;color:var(--soft);margin-bottom:12px}.sim fieldset{border:0;padding:0;margin:0 0 14px}.sim legend{font-size:14px;font-weight:700;margin-bottom:8px}
-.opcions{display:flex;flex-wrap:wrap;gap:6px}.opcions label{font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px;padding:6px 11px;border:2px solid var(--line);border-radius:999px;cursor:pointer}
-.opcions input{width:auto;min-height:0;margin:0;box-shadow:none;accent-color:var(--red)}.opcions label:has(:checked){border-color:var(--ink)}
-
 @media (max-width:940px){
  .hero .wrap,.panell-g{grid-template-columns:minmax(0,1fr)}.previa{position:static}
  .obertura{max-width:520px}
@@ -222,7 +212,6 @@ select{display:block;width:100%;margin-top:7px;font:inherit;font-size:16px;color
 .textual{font:inherit;font-weight:650;color:var(--acc);background:none;border:0;padding:4px 0;min-height:32px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .junts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.junts input{flex:1 1 170px;width:auto;margin:0}
 .pill:disabled{opacity:.5;cursor:not-allowed}
-.amaga{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
 .sobre h2{letter-spacing:-.025em}
 .missatge ul{list-style:none;margin:8px 0 0;padding:0}.missatge li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
 .gent{margin-top:32px;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:26px;align-items:start}
@@ -239,9 +228,7 @@ select{display:block;width:100%;margin-top:7px;font:inherit;font-size:16px;color
 .persones input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--red)}
 .persones label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 14px;cursor:pointer;font-weight:500;font-size:16px;overflow-wrap:anywhere}.persones label span,.persones small{color:var(--soft)}.persones small{grid-column:1/-1;font-size:14px}
 .persones .edita{grid-column:1/-1;display:grid;gap:6px}.persones .cap-ningu{display:block;color:var(--soft)}
-.clau{margin-top:36px;padding:clamp(22px,3vw,32px);border-radius:24px;background:var(--groc);color:#2a0f2e}.clau h2{margin:0;font-size:30px}.clau p{margin:8px 0 18px;max-width:62ch}.clau #clau-nova{margin:18px 0 0;font-weight:600}.clau #clau-nova code{display:block;background:#fff;padding:14px;border-radius:10px;margin-bottom:8px}
-.clau-prova{margin-top:18px;padding:12px 14px;border:2px dashed var(--soft);border-radius:12px;font-size:16px}
-.prudent{margin-top:clamp(52px,7vw,88px)}
+.clau{margin-top:36px;padding:clamp(22px,3vw,32px);border-radius:24px;background:var(--groc);color:#2a0f2e}.clau p{margin:8px 0 18px;max-width:62ch}.clau #clau-nova{margin:18px 0 0;font-weight:600}.clau #clau-nova code{display:block;background:#fff;padding:14px;border-radius:10px;margin-bottom:8px}
 @media (max-width:940px){.gent{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:680px){.persones label{grid-template-columns:minmax(0,1fr)}#menu-compte a{font-size:15px;padding-inline:10px}#nav-dins{margin-inline-start:auto}}
 .lloc path[fill="#2a0f2e"]{fill:var(--cami)}

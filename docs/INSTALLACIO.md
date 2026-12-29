@@ -143,4 +143,4 @@ sudo node /opt/proj2-api/current/app/revisa.js esborra CORREU
 
 `contrasenya CORREU` en posa una de nova per stdin (mínim 12 caràcters, amb entrada oculta com a `alta_client.js`) i tanca les sessions. `esborra` elimina el compte del portal, no el client.
 
-La migració afegeix les taules `comptes`, `sessions`, `contactes`, `grups`, `grup_contactes` i `verificacions` amb còpia prèvia. La versió d’`api_schema` continua sent 2: Haraka i la política SMTP no canvien. `deploy.sh` no s’ha modificat i ja copia aquests fitxers.
+La migració afegeix les taules `comptes`, `sessions`, `contactes`, `grups`, `grup_contactes` i `verificacions` amb còpia prèvia. La versió d’`api_schema` continua sent 2: Haraka i la política SMTP no canvien. `deploy.sh` copia aquests fitxers i també la configuració de `base-haraka/config`, menys `queue_dir`. `--check` ensenya abans què canviaria de la configuració.

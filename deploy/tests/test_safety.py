@@ -1,6 +1,7 @@
 import importlib.util
 from contextlib import closing
 import json
+import re
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -56,6 +57,16 @@ if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
         self.assertIn('UMask=0007', script)
         self.assertNotIn('systemctl restart proj2-haraka', script)
         self.assertNotIn('systemctl restart proj2-api', script)
+
+    def test_haraka_config_installed_while_stopped_and_queue_untouched(self):
+        script = (BASE / 'deploy.sh').read_text(encoding='utf-8')
+        install = script.index('"base-haraka/config/$f" "$haraka/config/$f"\ndone')
+        self.assertLess(script.index('\nadmission_begin\n'), install)
+        self.assertLess(install, script.index('\nadmission_open\n'))
+        names = re.search(r'^config_files=\((.*)\)$', script, re.M).group(1).split()
+        self.assertNotIn('queue_dir', names)
+        for name in names:
+            self.assertTrue((BASE / 'base-haraka/config' / name).is_file(), name)
 
     def test_private_snapshot_online_sqlite_and_corruption_detection(self):
         with tempfile.TemporaryDirectory() as temp:
