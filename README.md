@@ -136,7 +136,7 @@ docs/           documentació detallada
 | Fitxer | Per a què serveix |
 |---|---|
 | `activation.sh` | Tanca la web i Haraka abans de tocar res i els torna a obrir al final. |
-| `failure.sh` | Què es fa si un pas falla: ho deixa tot tancat i apunta on s'ha quedat. |
+| `failure.sh` | Apunta els passos per al resum final. Si un falla, ho deixa tot tancat i diu on s'ha quedat. |
 | `snapshot.py` | Fa la còpia de seguretat i comprova que serveix. |
 | `certificate.sh` | Mira si un certificat és del domini que toca i no caduca aviat. |
 | `renew-haraka.sh` | Quan es renova el certificat del correu, el copia a Haraka i el reinicia. |
@@ -227,9 +227,16 @@ bash deploy.sh --check
 nohup bash deploy.sh --apply > /root/backups/deploy-$(date +%F-%H%M).log 2>&1 &
 ```
 
-- `--check` mira si es pot desplegar i què canviaria de la configuració de Haraka. No toca res.
-- `--apply` fa una còpia de seguretat, atura la web i el correu, instal·la la versió nova, la comprova i ho torna a engegar. Ha acabat quan el registre diu `OK: desplegat`.
-- **Si falla,** deixa els serveis tancats i diu en quina fase s'ha aturat. No s'ha de tornar a llançar sense revisar-ho: vegeu la [guia d'instal·lació i recuperació](docs/INSTALLACIO.md).
+- `--check` diu, punt per punt, si el servidor està a punt (`OK` o `ERROR`) i què canviaria de la configuració de Haraka. No toca res.
+- `--apply` fa una còpia de seguretat, atura la web i el correu, instal·la la versió nova, la comprova i ho torna a engegar. Acaba amb un resum de tots els passos i la línia `OK: desplegat`.
+- **`AVÍS`** al resum vol dir que està desplegat i funcionant, però que Let's Encrypt no ha deixat assajar la renovació d'un certificat.
+- **`ERROR`** vol dir que s'ha aturat en aquell pas. El motiu és just abans del resum. No s'ha de tornar a llançar sense revisar-ho: vegeu la [guia d'instal·lació i recuperació](docs/INSTALLACIO.md).
+
+Per veure el resum:
+
+```bash
+tail -n 25 "$(ls -t /root/backups/deploy-*.log | head -1)"
+```
 
 `deploy.sh` actualitza un servidor que ja té Haraka funcionant. No n'instal·la un des de zero.
 
