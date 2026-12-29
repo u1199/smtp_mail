@@ -53,58 +53,121 @@ La resposta «acceptat» vol dir que Haraka té el correu. **No vol dir que ja h
 
 ## Com està organitzat el codi
 
+Cada carpeta té una sola feina:
+
 ```text
-app/            la web i l'API
-  public/       el que s'executa al navegador
+app/            la web i l'API: decideix si un correu es pot enviar
+  public/       les pantalles, el que s'executa al navegador
   test/         proves automàtiques
-base-haraka/    el servidor de correu
+base-haraka/    el servidor de correu: envia de debò
   config/       configuració de Haraka
   plugins/      els nostres plugins
-deploy.sh       instal·la la versió nova al servidor
-deploy/         fitxers i ajudants del desplegament
-tls/            xifratge de Haraka i eines de les primeres proves
+deploy.sh       posa la versió nova al servidor
+deploy/         les peces que fa servir deploy.sh
+tls/            xifratge de Haraka
 docs/           documentació detallada
 ```
 
-### Al servidor: `app/`
+**Per on començar a llegir:** `app/server.js` (entra una petició), `base-haraka/plugins/client_policy.js` (es decideix si pot sortir) i `app/public/portal.js` (el que veu la persona).
 
-| Fitxer | Què hi trobaràs |
+### La web i l'API: `app/`
+
+| Fitxer | Per a què serveix |
 |---|---|
-| `server.js` | L'arrencada, l'API pública i la funció `deliver`, per on passen **tots** els enviaments. |
-| `comptes.js` | Registre, confirmació, sessió, clau API i agenda de cada compte. |
-| `historial.js` | Apunta cada enviament i el retorna a la web. |
-| `db.js` | Les taules, la migració i el hash de claus i contrasenyes. |
-| `validation.js` | Comprova que el destinatari, l'assumpte, el text i els fitxers siguin correctes. |
-| `smtp.js` | La connexió xifrada amb Haraka. |
-| `revisa.js` | Eina de terminal per revisar, aprovar o esborrar comptes. |
-| `provision-internal.js` | Crea la contrasenya interna de l'API durant el desplegament. |
+| `server.js` | És el punt d'entrada. Engega la web, atén l'API pública i té la funció `deliver`, per on passen **tots** els enviaments. |
+| `comptes.js` | Tot el que fa una persona amb el seu compte: registrar-se, confirmar, entrar, crear la clau, desar contactes i enviar. |
+| `historial.js` | Apunta cada enviament i el retorna quan la web el demana. |
+| `validation.js` | Rebutja les dades dolentes abans d'enviar res: destinatari, assumpte, text i fitxers. |
+| `smtp.js` | Connecta l'API amb Haraka, sempre amb xifratge. |
+| `db.js` | Crea i actualitza les taules, i calcula el hash de claus i contrasenyes. |
+| `revisa.js` | Eina de terminal per a l'operador: veure, aprovar o esborrar comptes i canviar-ne la contrasenya. |
+| `provision-internal.js` | Crea la contrasenya amb què l'API entra a Haraka. El crida `deploy.sh`. |
+| `package.json` | Les llibreries que fa servir la web. `package-lock.json` en fixa la versió exacta. |
 
-### Al navegador: `app/public/`
+### Les pantalles: `app/public/`
 
 És una sola pàgina: `index.html` conté totes les pantalles i `portal.js` ensenya la que toca segons l'adreça (`#entra`, `#panell`, `#gent`...).
 
-| Fitxer | Què hi trobaràs |
+| Fitxer | Per a què serveix |
 |---|---|
 | `index.html` | Els textos i l'estructura de totes les pantalles. |
-| `style.css` | Els colors i el disseny. |
-| `portal.js` | Canvi de pantalla, sessió, enviament i clau API. |
+| `style.css` | Els colors i el disseny, per a ordinador i mòbil. |
+| `portal.js` | És el que ho coordina tot: canvi de pantalla, sessió, enviament i clau API. |
 | `agenda.js` | Contactes i grups. Cada canvi es desa al compte. |
-| `adjunts.js` | Fitxers adjunts. Redueix les fotos grans abans d'enviar-les. |
+| `adjunts.js` | Els fitxers d'un correu. Redueix les fotos grans abans d'enviar-les. |
 | `historial.js` | La pantalla amb els correus enviats. |
-| `eines.js` | Funcions petites que fan servir els altres fitxers. |
-| `portada.js` | L'animació de la portada i els exemples. No envia res. |
-| `arrencada.js` | Evita que la pàgina parpellegi mentre es carrega. |
+| `eines.js` | Funcions petites que comparteixen els altres fitxers, perquè no es repeteixin. |
+| `portada.js` | L'animació de la portada i els exemples de l'API. No envia res. |
+| `arrencada.js` | Evita que es vegi un instant la pantalla equivocada mentre es carrega. |
+| `icona.svg` | La icona de la pestanya del navegador. |
 
-### Al servidor de correu: `base-haraka/`
+### Les proves: `app/test/`
 
-| Fitxer | Què hi trobaràs |
+| Fitxer | Què comprova |
 |---|---|
+| `comptes.test.js` | Els comptes i la web, fent clics en un navegador real. |
+| `mvp.test.js` | L'API: claus, límits, dades dolentes i connexió xifrada. |
+| `policy.test.js` | Les normes d'enviament, amb un Haraka de debò. |
+| `tar.test.js` | Que la versió de la llibreria `tar` que hem fixat funciona amb la resta. |
+
+### El servidor de correu: `base-haraka/`
+
+| Fitxer | Per a què serveix |
+|---|---|
+| `plugins/client_policy.js` | Les normes: qui pot enviar, amb quin remitent i quants correus al dia. Les comparteixen la web i Haraka, perquè siguin les mateixes a tot arreu. |
+| `plugins/auth_clients.js` | Aplica aquestes normes a cada pas de la connexió amb Haraka. |
+| `plugins/alta_client.js` | Eina de terminal per crear clients, canviar-los la clau o suspendre'ls. |
 | `config/plugins` | Quins plugins estan activats, i en quin ordre. |
 | `config/smtp.ini` | El port on escolta Haraka (587). |
-| `config/me`, `config/host_list` | El nom del servidor i el domini propi. |
-| `plugins/client_policy.js` | Les normes: qui pot enviar, amb quin remitent i quants correus al dia. Les comparteixen la web i Haraka. |
-| `plugins/auth_clients.js` | Aplica aquestes normes a cada pas de la connexió SMTP. |
-| `plugins/alta_client.js` | Eina de terminal per crear, suspendre o canviar clients. |
+| `config/connection.ini` | Els màxims de cada connexió, com la mida d'un correu. |
+| `config/me` | El nom del servidor: `correu.laremesa.es`. |
+| `config/host_list` | El domini propi: `laremesa.es`. |
+| `config/dkim.ini` | Activa la signatura DKIM. La clau privada només és al servidor. |
+| `config/log.ini` | Quant de detall s'escriu al registre. |
+| `config/queue_dir` | La carpeta on esperen els correus que encara no s'han lliurat. |
+| `config/relay_acl_allow` | Adreces IP que podrien enviar sense contrasenya. No n'hi ha cap. |
+| `config/smtp_forward.ini` | Reenviava els correus a una bústia de proves. Ara no s'utilitza. |
+| `package.json` | La versió de Haraka. `package-lock.json` fixa les de totes les llibreries. |
+
+### El desplegament: `deploy.sh` i `deploy/`
+
+`deploy.sh` dirigeix els passos i crida la resta:
+
+| Fitxer | Per a què serveix |
+|---|---|
+| `activation.sh` | Tanca la web i Haraka abans de tocar res i els torna a obrir al final. |
+| `failure.sh` | Què es fa si un pas falla: ho deixa tot tancat i apunta on s'ha quedat. |
+| `snapshot.py` | Fa la còpia de seguretat i comprova que serveix. |
+| `certificate.sh` | Mira si un certificat és del domini que toca i no caduca aviat. |
+| `renew-haraka.sh` | Quan es renova el certificat del correu, el copia a Haraka i el reinicia. |
+| `check-policy.js` | Comprova que la web i Haraka poden fer servir la base de dades. |
+| `nginx-http.conf` | Port 80: porta les visites cap a l'HTTPS i respon a Let's Encrypt. |
+| `nginx-https.conf` | Port 443: rep les visites i les passa a la web. |
+| `proj2-api.service`, `proj2-haraka.service` | Mantenen engegats la web i Haraka, també si es reinicia el servidor. |
+| `proj2-mailpit.service` | Bústia de proves que no envia res fora. |
+| `tests/test_safety.py` | Prova les fallades, l'ordre dels passos i les còpies de seguretat. |
+| `tests/linux_rehearsal.sh` | Assaja la migració i la recuperació en una màquina del GitHub. |
+
+### El xifratge: `tls/`
+
+| Fitxer | Per a què serveix |
+|---|---|
+| `tls.ini` | La versió mínima de TLS que accepta Haraka (1.2). |
+| `require_tls.js` | Plugin que rebutja els correus si la connexió no és xifrada. |
+
+### Altres fitxers
+
+| Fitxer | Per a què serveix |
+|---|---|
+| `.github/workflows/api.yml` | Diu al GitHub quines proves ha d'executar cada cop que es puja codi. |
+| `.gitignore` | El que no s'ha de pujar mai: contrasenyes, claus i bases de dades. |
+| `.gitattributes` | Manté els finals de línia de Linux encara que s'editi des de Windows. |
+| `GLOSSARY.md` | El vocabulari del projecte. |
+
+**Eines de les primeres proves.** El desplegament actual no les fa servir. Es conserven com a registre del que es va provar:
+
+- a `deploy/`: `migrate.sh`, `check-isolated.sh`, `inventory.py`, `validate_copy.py`, `check_delivery.py`, `check_egress.py` i `check_snapshot.py`;
+- a `tls/`: `update.sh`, `isolate.sh`, `backup.py`, `check.py` i `recovery.py`.
 
 ### La base de dades
 
