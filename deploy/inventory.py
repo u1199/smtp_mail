@@ -1,3 +1,4 @@
+"""Primeres proves: comprova els comptes, els serveis i els ports del laboratori."""
 import subprocess
 
 

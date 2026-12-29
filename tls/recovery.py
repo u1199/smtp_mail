@@ -1,3 +1,4 @@
+"""Primeres proves: comprova que el servidor torna a respondre, sense TLS, després de tirar enrere."""
 import smtplib
 import time
 

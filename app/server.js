@@ -24,6 +24,7 @@ function segonsFinsDema(date) {
   return Math.ceil((dema - date.getTime()) / 1000);
 }
 
+// Crea la web. Els tests hi passen una base de dades, un correu i un rellotge falsos.
 function createApp({ db, transport, requestLimit = 30, now = Date.now, portal = 'https://laremesa.es', remitent = 'avisos@laremesa.es' }) {
   const app = express();
   app.disable('x-powered-by');
@@ -65,6 +66,7 @@ function createApp({ db, transport, requestLimit = 30, now = Date.now, portal = 
     }
     return ++b.count > max;
   }
+  // Resposta quan s'ha passat del límit per minut.
   const massa = res => res.set('Retry-After', '60').status(429).json({ error: 'Massa peticions. Torna-ho a provar més tard.' });
 
   // Un sol camí d'enviament per a la clau API i per al portal. 'codi' distingeix si el correu pot haver sortit.

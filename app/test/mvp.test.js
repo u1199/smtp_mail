@@ -1,4 +1,5 @@
 'use strict';
+// Proves de l'API: migració, claus, límits, connexió SMTP i pantalla de prova. Cap correu no surt de l'ordinador.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -14,6 +15,7 @@ const { createTransport } = require('../smtp');
 const { provision } = require('../provision-internal');
 const authPlugin = require('../../base-haraka/plugins/auth_clients');
 const payload = { destinatari: 'receptor@example.test', assumpte: 'PROJ2 control local', text: 'Notificació sintètica local.' };
+// Munta l'API amb una base de dades temporal i un client. El correu és fals: només apunta què s'envia.
 async function fixture(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proj2-test-'));
   const filename = path.join(dir, 'clients.db');
@@ -29,6 +31,7 @@ async function fixture(t, options = {}) {
   const send = (body = payload, token = key) => fetch(base + '/api/enviar', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
   return { dir, filename, db, key, sent, base, send, server };
 }
+// Migració: fa una còpia abans, no perd cap dada i repetir-la no canvia res.
 test('migration: online backup, existing hashes/relations preserved and repeatable', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proj2-migration-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -45,6 +48,7 @@ test('migration: online backup, existing hashes/relations preserved and repeatab
   assert.equal(db.prepare('SELECT count(*) n FROM related').get().n, 1);
   assert.equal(db.prepare('SELECT api_key_hash FROM clients').get().api_key_hash, null); db.close();
 });
+// alta_client.js: no accepta duplicats, i canviar o anul·lar la clau no toca la contrasenya SMTP.
 test('CLI: create refuses duplicates; rotate and revoke preserve password and relations', async t => {
   const f = await fixture(t);
   const cli = path.resolve(__dirname, '../../base-haraka/plugins/alta_client.js');
@@ -61,6 +65,7 @@ test('CLI: create refuses duplicates; rotate and revoke preserve password and re
   assert.equal(run(['revoke', 'client-a']).status, 0);
   assert.equal(f.db.prepare('SELECT api_key_hash FROM clients WHERE usuari=?').get('client-a').api_key_hash, null);
 });
+// Amb una clau bona el correu surt, i el remitent el posa el servidor. Els fitxers privats no es poden baixar.
 test('API: valid key -> SMTP accepted, server controls header and envelope sender', async t => {
   const f = await fixture(t);
   const response = await f.send(); assert.equal(response.status, 200);
@@ -72,6 +77,7 @@ test('API: valid key -> SMTP accepted, server controls header and envelope sende
   assert.equal((await fetch(f.base + '/clients.db')).status, 404);
   assert.equal((await fetch(f.base + '/api/salut')).status, 200);
 });
+// Clau dolenta, dades que falten, salts de línia a l'assumpte, dos destinataris, camps de més o remitent d'un altre: no surt res.
 test('API: invalid keys, missing data, injection, extra fields, unauthorized sender', async t => {
   const f = await fixture(t);
   assert.equal((await f.send(payload, newKey())).status, 401);
@@ -84,6 +90,7 @@ test('API: invalid keys, missing data, injection, extra fields, unauthorized sen
   assert.equal((await f.send({ ...payload, text: 'a'.repeat(9 * 1024 * 1024) })).status, 413);
   assert.equal(f.sent.length, 0);
 });
+// Un client suspès, sense remitent o sense clau no pot enviar.
 test('API: suspended, revoked and unconfigured clients fail closed', async t => {
   const f = await fixture(t);
   f.db.exec('UPDATE clients SET active=0'); assert.equal((await f.send()).status, 403);
@@ -91,6 +98,7 @@ test('API: suspended, revoked and unconfigured clients fail closed', async t => 
   f.db.exec('UPDATE clients SET api_key_hash=NULL'); assert.equal((await f.send()).status, 401);
   assert.equal(f.sent.length, 0);
 });
+// Límit de 2 i cinc peticions alhora: només en passen dues, i el compte queda desat.
 test('API: daily quota atomic under concurrent requests, persistent across connections', async t => {
   const f = await fixture(t, { dailyLimit: 2 });
   const responses = await Promise.all(Array.from({ length: 5 }, () => f.send()));
@@ -99,6 +107,7 @@ test('API: daily quota atomic under concurrent requests, persistent across conne
   assert.ok(responses.find(r => r.status === 429).headers.has('retry-after'));
   const second = openDb(f.filename); assert.equal(second.prepare('SELECT count FROM api_usage').get().count, 2); second.close();
 });
+// El límit per minut també compta els intents amb clau dolenta, i al cap d'un minut torna a zero.
 test('API: request rate limit includes invalid credentials and resets after window', async t => {
   let time = Date.now(); const f = await fixture(t, { requestLimit: 2, now: () => time });
   assert.equal((await f.send(payload, 'bad')).status, 401);
@@ -106,6 +115,7 @@ test('API: request rate limit includes invalid credentials and resets after wind
   assert.equal((await f.send()).status, 429);
   time += 61000; assert.equal((await f.send()).status, 200);
 });
+// Si el correu falla: error genèric, sense detalls interns ni reintents. El límit es gasta, per si havia sortit.
 test('API: SMTP uncertainty returns generic 503, consumes reservation, no automatic retry', async t => {
   let calls = 0;
   const f = await fixture(t, { dailyLimit: 1, transport: { async sendMail() { calls++; throw new Error('private connection details'); } } });
@@ -113,6 +123,7 @@ test('API: SMTP uncertainty returns generic 503, consumes reservation, no automa
   assert.ok(!(await r.text()).includes('private connection details'));
   assert.equal((await f.send()).status, 429); assert.equal(calls, 1);
 });
+// Usuari intern amb què l'API parla amb Haraka: només entra des del mateix servidor i xifrat, i reinstal·lar no li canvia la contrasenya.
 test('internal credential: separate identity, exclusive env create, repeated provisioning preserves hash', async t => {
   const f = await fixture(t), envPath = path.join(f.dir, 'private', '.env');
   const oldEnv = { ...process.env };
@@ -129,6 +140,7 @@ test('internal credential: separate identity, exclusive env create, repeated pro
   assert.equal(await check('127.0.0.1', false, process.env.SMTP_PASSWORD), false);
   assert.equal(await check('127.0.0.1', true, 'wrong'), false);
 });
+// Connexió xifrada de debò. Rebutja certificats desconeguts o d'un altre nom, contrasenyes dolentes i servidors sense xifrar.
 test('SMTP integration: STARTTLS + verified certificate + AUTH; unknown CA, hostname, auth and plaintext rejected', async t => {
   const f = await fixture(t);
   const certPath = path.join(f.dir, 'cert.pem'), keyPath = path.join(f.dir, 'key.pem');
@@ -167,6 +179,7 @@ test('SMTP integration: STARTTLS + verified certificate + AUTH; unknown CA, host
   await assert.rejects(() => createTransport({ ...env, SMTP_PORT: plaintext.server.address().port }, cert).verify());
   assert.equal(accepted, 1);
 });
+// Pantalla de prova: envia amb una clau, i la clau no es queda ni al camp ni al navegador.
 test('portal: real browser fetch, success/error, clears key and keeps storage empty', async t => {
   const f = await fixture(t); const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close()); const page = await browser.newPage();

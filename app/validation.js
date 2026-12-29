@@ -8,10 +8,12 @@ const MAX_ADJUNTS = 10, MAX_BYTES = 5 * 1024 * 1024;
 const TIPUS = /\.(jpe?g|png|gif|webp|heic|pdf|txt|csv|docx?|xlsx?|pptx?|odt|ods|odp)$/i;
 // Ni barres, ni caràcters de control, ni els invisibles que giren el text i amaguen l'extensió.
 const NOM_DOLENT = /[\\/:*?"<>|\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/;
+// Un fitxer: nom curt, d'un tipus permès i sense trampes, i contingut en base64 de debò.
 function adjuntOk(a) {
   return a && typeof a.nom === 'string' && a.nom.length <= 100 && TIPUS.test(a.nom) && !NOM_DOLENT.test(a.nom) &&
     typeof a.contingut === 'string' && a.contingut.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(a.contingut);
 }
+// Tots els fitxers junts: com a màxim 10 i 5 MB.
 function adjuntsOk(llista) {
   if (llista === undefined) return true;
   if (!Array.isArray(llista) || llista.length > MAX_ADJUNTS || !llista.every(adjuntOk)) return false;

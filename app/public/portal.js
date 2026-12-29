@@ -38,6 +38,7 @@ function encamina() {
   document.querySelectorAll('[data-vista]').forEach(v => {
     v.hidden = v.id !== 'v-' + vista && !(escriu && v.id === 'v-panell');
   });
+  // Marca al menú la pantalla on s'és.
   document.querySelectorAll('#menu-compte a').forEach(a => {
     if (a.hash === '#' + vista) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -89,6 +90,7 @@ const SENSE_CONNEXIO = ['error', 'No hem pogut connectar', 'Comprova la connexi�
 const AVARIA = ['error', 'El servei no està disponible', 'No és culpa teva. Torna-ho a provar d’aquí a uns minuts.'];
 const MASSA = ['warning', 'Massa intents seguits', 'Espera un minut i torna-ho a provar.'];
 
+// Guarda el compte que ha entrat i en carrega els contactes. Si abans n'hi havia un altre, n'esborra l'esborrany.
 async function obreSessio(nou) {
   if (ultim && ultim !== nou.correu) buidaEscriure();
   compte = nou;
@@ -96,6 +98,7 @@ async function obreSessio(nou) {
   try { await agenda.carrega(); }
   catch { $('#avis-gent').textContent = 'No s’han pogut carregar els contactes. Torna a carregar la pàgina.'; }
 }
+// Oblida el compte i esborra de la pàgina els contactes i l'historial.
 function tancaSessio() { compte = null; agenda.buida(); buidaHistorial(); }
 
 // Regles: cada funció rep el que s'ha escrit i retorna l'error, o '' si està bé.
@@ -103,21 +106,25 @@ function errorClau(v) {
   if (!v) return 'Escriu la contrasenya.';
   return '';
 }
+// Cal el nom i almenys un cognom.
 function errorNom(v) {
   if (!v) return 'Escriu el teu nom i cognoms.';
   if (!/\S\s+\S/.test(v)) return 'Falta el cognom: escriu el nom i els cognoms.';
   if (v.length > 120) return 'El nom és massa llarg: hi caben 120 caràcters.';
   return '';
 }
+// L'organització és opcional: només se'n mira la llargada.
 function errorOrganitzacio(v) {
   if (v.length > 120) return 'El nom de l’organització és massa llarg: hi caben 120 caràcters.';
   return '';
 }
+// Per a què es farà servir el compte.
 function errorUs(v) {
   if (!v) return 'Explica breument què enviaràs.';
   if (v.length > 300) return 'El text és massa llarg: hi caben 300 caràcters.';
   return '';
 }
+// Contrasenya d'un compte nou: de 12 a 200 caràcters, com demana el servidor.
 function errorClauNova(v) {
   if (!v) return 'Escriu una contrasenya.';
   if (v.length < 12) return `La contrasenya és massa curta: en té ${v.length} i n’ha de tenir 12 o més.`;
@@ -153,6 +160,7 @@ function agafaClau(camp) {
   return contrasenya;
 }
 
+// Entrar. Si el compte encara no està activat, recorda que cal obrir l'enllaç del correu.
 formulariCompte({
   nom: 'entra', ruta: '/sessio', espera: 'Entrant…',
   regles: [[$('#e-correu'), errorCorreu], [$('#e-clau'), errorClau]],
@@ -171,6 +179,7 @@ formulariCompte({
   }
 });
 
+// Crear el compte. No diu si el correu ja en tenia un, per no revelar qui fa servir La Remesa.
 formulariCompte({
   nom: 'registre', ruta: '/registre', espera: 'Creant el compte…',
   regles: [[$('#r-nom'), errorNom], [$('#r-org'), errorOrganitzacio], [$('#r-correu'), errorCorreu], [$('#r-us'), errorUs], [$('#r-clau'), errorClauNova]],
@@ -185,6 +194,7 @@ formulariCompte({
   }
 });
 
+// Activar el compte: s'hi arriba des de l'enllaç del correu i cal escriure la contrasenya.
 formulariCompte({
   nom: 'confirma', ruta: '/confirma', espera: 'Activant…',
   regles: [[$('#c-clau'), errorClau]],
@@ -203,6 +213,7 @@ formulariCompte({
   }
 });
 
+// Tancar la sessió. Si el servidor no respon, la sessió continua oberta i s'avisa.
 $('#surt').addEventListener('click', async () => {
   let avis = '';
   if (enviant) avis = 'Encara s’estan enviant correus: els que falten no sortiran.';
@@ -218,6 +229,7 @@ $('#surt').addEventListener('click', async () => {
   buidaEscriure();
   ves('inici');
 });
+// Ho avisa eines.js quan el servidor diu que la sessió ja no val.
 addEventListener('sessio-caducada', () => {
   if (!compte) return;
   tancaSessio();
@@ -230,6 +242,7 @@ addEventListener('sessio-caducada', () => {
 const formulari = $('#send-form'), clauApi = $('#api-key'), to = $('#to'), assumpte = $('#subject'), text = $('#text');
 const status = $('#status'), mata = $('#mata'); // el resultat, i el segell de la vista prèvia
 let desti = 'una'; // 'una' (una sola adreça) o l'id d'un grup
+// Ve del botó «Escriu al grup» de la pantalla de contactes.
 addEventListener('escriu-grup', e => { desti = e.detail; ves('panell'); });
 
 // Prepara la pantalla: amb sessió es pot escriure a un grup; sense, cal una clau API.
@@ -248,6 +261,7 @@ function preparaEscriure() {
   $('#a-qui').value = desti;
   previa();
 }
+// En triar un altre destí, treu el resultat anterior i refà la vista prèvia.
 $('#a-qui').addEventListener('change', e => { desti = e.target.value; neteja(); previa(); });
 
 // Llista de persones que rebran el correu.
@@ -288,6 +302,7 @@ function posaPrevia(el, valor, siEsBuit) {
   el.textContent = valor || siEsBuit;
   el.classList.toggle('buit', !valor);
 }
+// Lletres escrites i màxim. Canvia de color quan en falten poques (alt) i quan no n'hi caben més (ple).
 function comptador(camp, max) {
   const n = camp.value.length, el = $(`#${camp.id}-n`);
   el.textContent = `${n.toLocaleString('ca-ES')} / ${max.toLocaleString('ca-ES')}`;
@@ -317,10 +332,12 @@ function neteja() {
   status.replaceChildren();
   delete status.dataset.kind;
 }
+// El segell de la vista prèvia: ESBORRANY, ENVIANT, ENVIAT…
 function posaSegell(kind, paraula) {
   mata.dataset.kind = kind;
   $('#mata-t').textContent = paraula;
 }
+// Deixa el formulari com el primer dia, també sense fitxers ni errors.
 function buidaEscriure() {
   formulari.reset();
   desti = 'una';
@@ -329,11 +346,13 @@ function buidaEscriure() {
   neteja();
 }
 
+// Amb la sessió iniciada no cal clau. Sense, ha de tenir la forma proj2_ i 43 caràcters.
 function errorClauApi(v) {
   if (compte || /^proj2_[A-Za-z0-9_-]{43}$/.test(v)) return '';
   if (v) return 'Aquesta clau no és vàlida: ha de començar per proj2_ i estar sencera.';
   return 'Enganxa la teva clau API.';
 }
+// Només es comprova l'adreça si s'escriu a una sola persona.
 function errorDesti(v) {
   if (desti !== 'una') return '';
   return errorCorreu(v);
@@ -348,14 +367,17 @@ function errorAssumpte(v) {
   if (!v) return 'Escriu un assumpte.';
   return errorClaudators(v);
 }
+// El màxim del servidor és en bytes, i una lletra amb accent n'ocupa dos.
 function errorText(v) {
   if (!v) return 'Escriu el missatge.';
   if (new TextEncoder().encode(v).length > 100000) return 'El text és massa llarg.';
   return errorClaudators(v);
 }
+// Quina regla té cada camp. En escriure, es refà la vista prèvia i es treuen els errors ja corregits.
 const REGLES = [[clauApi, errorClauApi], [to, errorDesti], [assumpte, errorAssumpte], [text, errorText]];
 for (const [el] of REGLES) el.addEventListener('input', () => { neteja(); previa(); });
 revisaEnEscriure(REGLES);
+// Ho avisa adjunts.js quan s'afegeix o es treu un fitxer.
 addEventListener('adjunts', () => { neteja(); previa(); });
 
 // Insereix {{nom}} on hi ha el cursor, amb un espai al davant si cal.
@@ -397,6 +419,7 @@ async function enviaAmbSessio(cos) {
   if (CASOS[r.codi]) return r.codi;
   return 'incert';
 }
+// El mateix, però per l'API pública i sense la sessió, com ho faria una web externa.
 async function enviaAmbClau(cos, clau) {
   const r = await fetch('/api/enviar', { method: 'POST', cache: 'no-store', credentials: 'omit',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + clau }, body: JSON.stringify(cos) });
@@ -404,6 +427,7 @@ async function enviaAmbClau(cos, clau) {
   if (r.status === 429 && Number(r.headers.get('Retry-After')) > 60) return 'dia';
   return { 200: 'acceptat', 400: 'camps', 401: 'clau', 403: 'compte', 413: 'pes', 429: 'minut' }[r.status] || 'incert';
 }
+// Tria el camí segons si hi ha clau. Si es talla la connexió, no se sap si el correu ha sortit.
 async function enviaUn(cos, clau) {
   try {
     if (clau) return await enviaAmbClau(cos, clau);
@@ -440,6 +464,7 @@ async function envia(cartes, clau) {
   status.focus();
 }
 
+// Resultat quan només hi havia un correu.
 function resultatUn(motiu) {
   const [kind, segell, titol] = CASOS[motiu];
   let explica = explicacio(motiu);
@@ -458,6 +483,7 @@ function resultatGrup(cartes, motiu) {
     posaSegell('warning', 'A MITGES');
     avisa(status, 'warning', titol, `${CASOS[motiu][2]}. ${explicacio(motiu)}`);
   }
+  // La llista de persones, cadascuna amb el que ha passat amb el seu correu.
   const estats = { acceptat: 'Enviat', incert: 'No se sap' };
   status.append(crea('ul', {}, ...cartes.map(c => crea('li', {},
     crea('span', { textContent: c.qui }), crea('b', { textContent: estats[c.codi] || 'No ha sortit' })))));
@@ -494,6 +520,7 @@ formulari.addEventListener('submit', e => {
   }));
   envia(cartes, clau);
 });
+// Mentre s'envia, el navegador demana confirmació abans de tancar la pàgina.
 addEventListener('beforeunload', e => { if (enviant) e.preventDefault(); });
 
 /* ---------- clau API ---------- */
@@ -508,6 +535,7 @@ function oblidaClaus() {
 }
 addEventListener('pagehide', oblidaClaus);
 
+// Diu si hi ha una clau activa i adapta els botons. La clau mateixa no es pot tornar a veure.
 function pintaClau() {
   const teClau = Boolean(compte?.clau);
   $('#clau-estat').textContent = 'Encara no tens cap clau activa.';
@@ -534,11 +562,13 @@ async function gestionaClau(metode, boto) {
   } catch { $('#clau-avis').textContent = 'S’ha tallat la connexió. Si no veus cap clau, crea’n una altra.'; }
   boto.disabled = false;
 }
+// Crear-ne una de nova anul·la l'anterior: si ja n'hi havia, primer ho pregunta.
 $('#crea-clau').addEventListener('click', async e => {
   const boto = e.currentTarget;
   if (compte.clau && !await confirma('Vols crear una clau nova?', 'La clau actual deixarà de funcionar a l’instant. Hauràs de posar la nova a la teva web.', 'Crea una clau nova')) return;
   gestionaClau('POST', boto);
 });
+// Anul·lar la clau, sempre amb confirmació.
 $('#anulla-clau').addEventListener('click', async e => {
   const boto = e.currentTarget;
   if (await confirma('Vols anul·lar la clau?', 'La teva web deixarà d’enviar correus. Des d’aquí podràs continuar escrivint.', 'Anul·la la clau')) gestionaClau('DELETE', boto);

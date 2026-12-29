@@ -18,6 +18,7 @@ function llista(db) {
 function aprova(db, compte) {
   if (compte.client || !/^[a-zA-Z0-9_.@-]{1,128}$/.test(client) || client === GRANT_USER) throw new Error();
   if (db.prepare('SELECT 1 FROM smtp_internal WHERE usuari=?').get(client)) throw new Error();
+  // Comprova el client i enllaça el compte alhora: si res falla, no es canvia res.
   atomic(db, () => {
     const existent = db.prepare('SELECT authorized_from,api_key_hash FROM clients WHERE usuari=?').get(client);
     let clauVisible = 0;
@@ -44,6 +45,7 @@ function contrasenya(db) {
   console.log('Contrasenya canviada i sessions tancades.');
 }
 
+// Esborra el compte del portal amb els contactes, les sessions i l'historial. El client es conserva.
 function esborra(db) {
   db.prepare('DELETE FROM comptes WHERE correu=?').run(correu);
   console.log('Compte del portal esborrat. El client SMTP/API es conserva.');

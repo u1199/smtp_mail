@@ -26,6 +26,7 @@ function text(v, max, min = 1) {
   return typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\r\n\x00]/.test(v);
 }
 
+// Dades del formulari d'alta. L'organització és l'única opcional.
 function registreValid({ correu, nom, organitzacio = '', us, contrasenya }) {
   const teCognoms = /\S\s+\S/;
   return mailbox(correu) && text(nom, 120) && teCognoms.test(nom) &&
@@ -62,8 +63,10 @@ function llegeixToken(req) {
   return trobat?.[1];
 }
 
+// Totes les rutes de /api/compte. 'limited' i 'deliver' venen de server.js: el límit i l'enviament són els mateixos que els de l'API.
 function createAccounts({ db, limited, deliver, now, portal, remitent, midaPeticio }) {
   const router = express.Router();
+  // Resposta quan hi ha massa peticions seguides.
   const massa = res => res.set('Retry-After', '60').status(429).json({ codi: 'minut', error: 'Massa peticions. Torna-ho a provar més tard.' });
 
   router.use((req, res, next) => {
@@ -143,6 +146,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent, midaPetic
       WHERE v.token_hash=? AND v.expira >= ? AND c.client IS NULL`).get(keyHash(token), now());
     if (!compte) return res.status(400).json({ codi: 'enllac', error: 'L’enllaç ha caducat o ja s’ha fet servir.' });
     if (!passwordMatches(contrasenya, compte.hash)) return res.status(401).json({ error: 'La contrasenya no és correcta.' });
+    // Tot o res: client nou, compte activat i enllaç gastat.
     atomic(db, () => {
       const client = nomClient(compte.correu);
       db.prepare('INSERT INTO clients(usuari,authorized_from,api_key_hash,daily_limit) VALUES(?,?,?,?)').run(client, remitent, keyHash(newKey()), LIMIT_NOU);
@@ -214,6 +218,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent, midaPetic
   function canviaClau(compte, visible) {
     if (!compte.active || !compte.api_key_hash) return null;
     const clau = newKey();
+    // Els dos canvis van junts: la clau i si l'usuari l'ha de veure com a activa.
     atomic(db, () => {
       db.prepare('UPDATE clients SET api_key_hash=? WHERE usuari=?').run(keyHash(clau), compte.client);
       db.prepare('UPDATE comptes SET clau_visible=? WHERE correu=?').run(visible, compte.correu);
@@ -222,6 +227,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent, midaPetic
   }
   const senseClau = res => res.status(403).json({ codi: 'compte', error: 'Aquest compte no pot gestionar claus. Parla amb l’operador.' });
 
+  // Crea una clau. Només es pot veure en aquesta resposta: després ja no es pot recuperar.
   router.post('/clau', (req, res) => {
     const clau = canviaClau(res.locals.compte, 1);
     if (!clau) return senseClau(res);
@@ -235,6 +241,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent, midaPetic
 
   /* ---------- agenda ---------- */
 
+  // Contactes i grups del compte, amb la versió que caldrà retornar per desar-los.
   router.get('/agenda', (req, res) => {
     const { correu, versio } = res.locals.compte;
     const contactes = db.prepare('SELECT id,nom,correu FROM contactes WHERE compte=? ORDER BY id').all(correu);
@@ -248,6 +255,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent, midaPetic
   router.put('/agenda', (req, res) => {
     if (!agendaValida(req.body)) return res.status(400).json({ error: 'Revisa els contactes i els grups.' });
     const { correu } = res.locals.compte, { versio, contactes, grups } = req.body;
+    // Si la versió no és la mateixa, una altra pestanya ha desat abans: no toca res. Si ho és, substitueix l'agenda sencera.
     const desada = atomic(db, () => {
       if (!db.prepare('UPDATE comptes SET versio=versio+1 WHERE correu=? AND versio=?').run(correu, versio).changes) return false;
       db.prepare('DELETE FROM grups WHERE compte=?').run(correu);
@@ -280,6 +288,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent, midaPetic
     const { compte } = res.locals, { enviament, ...missatge } = req.body || {};
     if (enviament !== undefined && !enviamentValid(enviament)) return res.status(400).json({ codi: 'camps', error: 'Enviament no vàlid.' });
     const r = await deliver({ usuari: compte.client, authorized_from: compte.authorized_from, api_key_hash: compte.api_key_hash }, missatge);
+    // Un correu mal escrit no s'apunta a l'historial; els altres sí, encara que no hagin sortit.
     if (r.codi !== 'camps') apunta(db, compte.client, missatge, r.codi, now(), enviament);
     if (r.retry) res.set('Retry-After', String(r.retry));
     res.status(r.status).json({ codi: r.codi, error: r.error });
@@ -287,6 +296,7 @@ function createAccounts({ db, limited, deliver, now, portal, remitent, midaPetic
 
   /* ---------- historial ---------- */
 
+  // L'historial del compte, per pàgines.
   router.get('/historial', (req, res) => {
     const pagina = Number(req.query.pagina || 0);
     if (!Number.isInteger(pagina) || pagina < 0 || pagina > 10000) return res.status(400).json({ error: 'Pàgina no vàlida.' });

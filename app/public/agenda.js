@@ -4,6 +4,7 @@ import { $, api, compta, comprova, correuOk, crea, error, errorCorreu } from './
 // gent: [{ id, nom, correu }]   grups: [{ id, nom, qui: Set d'ids de gent }]
 export const gent = [], grups = [];
 export const grup = id => grups.find(g => g.id === id);
+// Les persones d'un grup, o totes si l'id és 'tots'.
 export function membres(id) {
   if (id === 'tots') return gent;
   return gent.filter(p => grup(id).qui.has(p.id));
@@ -40,6 +41,7 @@ export function buida() {
   diu();
   $('#llista').value = $('#g-nom').value = '';
 }
+// Porta els contactes i els grups del servidor i substitueix els que hi havia en memòria.
 export async function carrega() {
   const r = await api('GET', '/agenda');
   if (!r.ok) throw new Error();
@@ -50,6 +52,7 @@ export async function carrega() {
   marcats.clear();
   pinta();
 }
+// Envia tota l'agenda. Si el servidor la rebutja, torna a carregar la bona perquè es vegi el que hi ha desat de debò.
 async function desaAra() {
   const r = await api('PUT', '/agenda', { versio, contactes: gent, grups: grups.map(g => ({ nom: g.nom, qui: [...g.qui] })) });
   if (r.ok) { versio = r.versio; return; }
@@ -68,6 +71,7 @@ function canviat(...missatge) { pinta(); diu(...missatge); desa(); }
 
 /* ---------- pintar ---------- */
 
+// Un grup de la columna, amb quantes persones té.
 function botoGrup(g) {
   const b = crea('button', { type: 'button' }, crea('span', { textContent: g.nom }), crea('b', { textContent: membres(g.id).length }));
   if (g.id === actual) b.setAttribute('aria-current', 'true');
@@ -86,6 +90,7 @@ export function pinta() {
   if (!llista.length) $('#persones').append(crea('li', { className: 'cap-ningu', textContent: 'Encara no hi ha ningú. Afegeix la primera persona aquí dalt.' }));
   pintaLot();
 }
+// Canvia el grup que es veu i oblida les persones marcades.
 function obreGrup(id) {
   actual = id;
   marcats.clear();
@@ -102,6 +107,7 @@ function fila(p) {
   const seus = grups.filter(g => g.qui.has(p.id)).map(g => g.nom).join(', ') || 'Sense grup';
 
   const casella = crea('input', { type: 'checkbox', checked: marcats.has(p.id), id: 'm-' + p.id });
+  // Marcar una persona per afegir-la a un grup, treure-la o esborrar-la.
   casella.addEventListener('change', () => {
     if (casella.checked) marcats.add(p.id);
     else marcats.delete(p.id);
@@ -125,6 +131,7 @@ function formulari(p) {
   cancela.addEventListener('click', pinta);
   const f = crea('form', { className: 'edita', noValidate: true }, nom, correu, err,
     crea('div', { className: 'junts' }, crea('button', { type: 'submit', className: 'pill fosc petit', textContent: 'Desa' }), cancela));
+  // No deixa posar un correu que ja té un altre contacte.
   f.addEventListener('submit', e => {
     e.preventDefault();
     const nou = correu.value.trim();
@@ -141,6 +148,7 @@ function formulari(p) {
 
 /* ---------- persones triades ---------- */
 
+// Barra que surt quan hi ha persones marcades: quantes n'hi ha i a quins grups es poden posar.
 function pintaLot() {
   const altres = grups.filter(g => g.id !== actual);
   $('#lot').hidden = !marcats.size;
@@ -150,6 +158,7 @@ function pintaLot() {
   $('#lot-treu').textContent = 'Treu-los del grup';
   if (actual === 'tots') $('#lot-treu').textContent = 'Esborra’ls';
 }
+// Afegeix les persones marcades al grup triat. Continuen també en els que ja eren.
 $('#lot-posa').addEventListener('click', () => {
   const g = grup($('#lot-grup').value), n = marcats.size;
   marcats.forEach(id => g.qui.add(id));
@@ -157,6 +166,7 @@ $('#lot-posa').addEventListener('click', () => {
   canviat(`${compta(n, 'persona afegida', 'persones afegides')} a «${g.nom}».`);
 });
 
+// Botó «Desfés»: 'torna' és la funció que ho deixa com estava.
 const desfes = torna => botoText('Desfés', () => { torna(); canviat('Fet, tot torna a ser com abans.'); });
 
 // Treu les persones del grup o, si es veuen tots els contactes, les esborra. Guarda com estava tot per a «Desfés».
@@ -187,6 +197,7 @@ function errorGrup(nom, propi) {
   if (grups.some(g => g !== propi && g.nom.toLowerCase() === nom.toLowerCase())) return 'Ja tens un grup amb aquest nom.';
   return '';
 }
+// Crea un grup buit, l'obre i posa el cursor a la caixa d'afegir persones.
 $('#nou-grup').addEventListener('submit', e => {
   e.preventDefault();
   const camp = $('#g-nom');
@@ -198,12 +209,14 @@ $('#nou-grup').addEventListener('submit', e => {
   desa();
   $('#llista').focus();
 });
+// Ensenya o amaga el formulari per canviar el nom.
 $('#reanomena').addEventListener('click', () => {
   const f = $('#f-reanomena');
   f.hidden = !f.hidden;
   $('#nou-nom').value = grup(actual).nom;
   if (!f.hidden) $('#nou-nom').focus();
 });
+// Desa el nom nou si és bo.
 $('#f-reanomena').addEventListener('submit', e => {
   e.preventDefault();
   const nom = $('#nou-nom').value.trim(), dolent = errorGrup(nom, grup(actual));
@@ -212,6 +225,7 @@ $('#f-reanomena').addEventListener('submit', e => {
   e.target.hidden = true;
   canviat('Nom canviat.');
 });
+// Esborra el grup, però no les persones. Es pot desfer.
 $('#esborra-grup').addEventListener('click', () => {
   const i = grups.findIndex(g => g.id === actual), [g] = grups.splice(i, 1);
   obreGrup('tots');
@@ -222,6 +236,7 @@ $('#escriu-grup').addEventListener('click', () => dispatchEvent(new CustomEvent(
 
 /* ---------- afegir persones: una per línia, «nom, correu» o només el correu ---------- */
 
+// Parteix la línia per l'última coma, perquè el nom també en pot portar.
 function llegeixLinia(linia) {
   const coma = linia.lastIndexOf(',');
   return { nom: linia.slice(0, Math.max(0, coma)).trim(), correu: linia.slice(coma + 1).trim() };
@@ -240,6 +255,7 @@ function afegeix({ nom, correu }) {
   if (g) g.qui.add(p.id);
   return que;
 }
+// Afegeix les línies bones, deixa les dolentes i diu què ha passat amb cada mena.
 $('#afegeix').addEventListener('submit', e => {
   e.preventDefault();
   const camp = $('#llista'), linies = camp.value.split('\n').map(l => l.trim()).filter(Boolean);
@@ -261,6 +277,7 @@ $('#afegeix').addEventListener('submit', e => {
   if (dolentes.length > 1) motiu = `Hi ha ${dolentes.length} línies que no són vàlides. Són les que han quedat aquí: corregeix-les i torna-les a afegir.`;
   error(camp, motiu);
 
+  // Resum: quantes persones són noves, quantes han rebut el nom i quantes ja hi eren.
   const fet = [];
   if (n.nova) fet.push(compta(n.nova, 'persona afegida', 'persones afegides'));
   if (n.anomenada) fet.push(compta(n.anomenada, 'nom posat', 'noms posats'));

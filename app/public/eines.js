@@ -37,6 +37,7 @@ export function errorCorreu(v) {
 // Posa el nom de cada persona allà on hi ha {{nom}}. També entén {{ Nom }}, {{name}}, {nom} o [nom].
 const NOM = '(?:\\{\\{?|\\[\\[?)\\s*(?:nom|name|nombre)\\s*(?:\\}\\}?|\\]\\]?)';
 export const teNom = t => new RegExp(NOM, 'i').test(t);
+// El nom es passa com a funció: si portés un «$», replace el llegiria com una ordre.
 export function posaNom(t, nom) {
   if (nom) return t.replace(new RegExp(NOM, 'gi'), () => nom);
   // Sense nom, que no quedi «Hola , demà» ni una coma al principi de la línia.

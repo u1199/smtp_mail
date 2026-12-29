@@ -6,6 +6,7 @@ const ESTATS = { acceptat: 'Enviat', incert: 'No se sap' }; // la resta: «No ha
 let pagina = 0;
 let torn = 0; // si es torna a carregar abans d'acabar, la resposta vella no es pinta
 
+// En tancar la sessió, treu l'historial de la pàgina.
 export function buidaHistorial() {
   torn++;
   $('#enviaments').replaceChildren();

@@ -78,6 +78,7 @@ addEventListener('resize', avanca);
 const linies = llista => llista.map(l => crea('span', { className: 'linia', textContent: l }));
 const PETICIO = ['POST /api/enviar', '{', '  "destinatari": "marta@exemple.cat",', '  "assumpte": "Taula reservada",', '  "text": "Marta, t’esperem', '    divendres a les 21 h."', '}'];
 const RESPOSTA = ['200', '{', '  "estat": "acceptat",', '  "missatge": "Missatge acceptat', '    pel servidor SMTP. El lliurament', '    encara no està confirmat."', '}'];
+// Escriu la petició línia per línia i, després d'una pausa, la resposta.
 $('#reserva').addEventListener('click', async e => {
   const boto = e.currentTarget, peticio = $('#pet'), resposta = $('#resp');
   boto.disabled = true;
@@ -109,6 +110,7 @@ $('#codis').replaceChildren(...CODIS.map(([codi, color, que, fes]) => crea('tr',
 
 /* ---------- pestanyes del codi ---------- */
 const tabs = [...document.querySelectorAll('[role=tab]')];
+// Activa una pestanya i ensenya només el seu codi.
 function obre(tab) {
   for (const t of tabs) {
     const activa = t === tab;
@@ -118,6 +120,7 @@ function obre(tab) {
     $('#' + t.getAttribute('aria-controls')).hidden = !activa;
   }
 }
+// Es canvia de pestanya amb un clic o amb les fletxes del teclat.
 tabs.forEach((t, i) => {
   t.addEventListener('click', () => obre(t));
   t.addEventListener('keydown', e => {
@@ -127,6 +130,7 @@ tabs.forEach((t, i) => {
     altra.focus();
   });
 });
+// Copia el codi de la pestanya oberta i ho diu al botó durant dos segons.
 $('#copia').addEventListener('click', async e => {
   const boto = e.currentTarget;
   try {

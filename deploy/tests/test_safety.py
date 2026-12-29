@@ -1,3 +1,4 @@
+"""Proves del desplegament: què passa si falla, en quin ordre fa els passos i si la còpia de seguretat serveix."""
 import importlib.util
 from contextlib import closing
 import json
@@ -17,6 +18,7 @@ spec.loader.exec_module(snapshot)
 
 
 class DeploymentSafety(unittest.TestCase):
+    # Si falla o es talla, apunta la fase i deixa el fitxer que bloqueja un altre desplegament.
     def test_failure_and_signal_record_phase_and_restore_incomplete_guard(self):
         bash = os.environ.get('BASH_PATH', 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else 'bash')
         script = '''set -Eeuo pipefail
@@ -40,6 +42,7 @@ if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
                 self.assertEqual(history[-1]['phase'], 'api-activation')
                 self.assertEqual(history[-1]['status'], 'failed')
 
+    # L'ordre per renovar el certificat s'ha d'instal·lar abans de res que pugui engegar Certbot.
     def test_scoped_hook_installed_before_any_certbot_or_package_operation(self):
         lines = (BASE / 'deploy.sh').read_text(encoding='utf-8').splitlines()
         hook = next(i for i, line in enumerate(lines) if line.startswith('install -m 0750 deploy/renew-haraka.sh '))
@@ -47,6 +50,7 @@ if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
         self.assertTrue(operations)
         self.assertTrue(all(hook < i for i in operations), 'Old Haraka hook could run before replacement')
 
+    # Els serveis es tanquen abans de tocar res i no s'obren fins que tot està comprovat.
     def test_coordinated_barrier_precedes_schema_plugins_runtime_and_reopen(self):
         script = (BASE / 'deploy.sh').read_text(encoding='utf-8')
         barrier = script.index('\nadmission_begin\n')
@@ -58,6 +62,7 @@ if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
         self.assertNotIn('systemctl restart proj2-haraka', script)
         self.assertNotIn('systemctl restart proj2-api', script)
 
+    # La configuració es canvia amb Haraka aturat, i la carpeta de la cua de correus no es toca mai.
     def test_haraka_config_installed_while_stopped_and_queue_untouched(self):
         script = (BASE / 'deploy.sh').read_text(encoding='utf-8')
         install = script.index('"base-haraka/config/$f" "$haraka/config/$f"\ndone')
@@ -68,6 +73,7 @@ if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
         for name in names:
             self.assertTrue((BASE / 'base-haraka/config' / name).is_file(), name)
 
+    # La còpia conserva les dades, no se'n pot fer una a sobre d'una altra i, si s'espatlla, es detecta.
     def test_private_snapshot_online_sqlite_and_corruption_detection(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / 'root'
@@ -98,6 +104,7 @@ if [[ "$6" == signal ]]; then kill -TERM $$; else false; fi
             with self.assertRaises(RuntimeError):
                 snapshot.verify_snapshot(output)
 
+    # Sense la base de dades de clients no hi ha còpia bona: ha de fallar.
     def test_missing_clients_db_never_produces_valid_manifest(self):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(RuntimeError):

@@ -15,6 +15,7 @@ function passwordHash(password) {
   const salt = randomBytes(16).toString('hex');
   return salt + ':' + scryptSync(password, salt, 64).toString('hex');
 }
+// Compara en un temps constant: el que triga no dona pistes de quantes lletres coincideixen.
 function passwordMatches(password, stored) {
   if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(stored || '')) return false;
   const [salt, hash] = stored.split(':');
@@ -52,6 +53,7 @@ const ACCOUNTS = `
     PRIMARY KEY(compte, lot, destinatari));
   CREATE INDEX IF NOT EXISTS enviaments_quan ON enviaments(compte, quan);`;
 
+// Obre la base de dades. Si l'altre servei hi està escrivint, espera fins a 5 segons.
 function openDb(filename = process.env.DB_PATH || defaultPath) {
   const db = new DatabaseSync(filename);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');

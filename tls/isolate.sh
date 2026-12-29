@@ -1,4 +1,5 @@
 #!/bin/bash
+# Primeres proves: executa una prova de TLS aïllada de la xarxa.
 set -euo pipefail
 umask 077
 cd /tmp

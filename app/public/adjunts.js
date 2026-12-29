@@ -8,8 +8,10 @@ const TIPUS = /\.(jpe?g|png|gif|webp|heic|pdf|txt|csv|docx?|xlsx?|pptx?|odt|ods|
 
 // [{ nom, contingut (en base64), mida (bytes) }]
 export const adjunts = [];
+// Després de cada canvi, repinta la llista i avisa portal.js perquè refaci la vista prèvia.
 const canviat = () => { pinta(); dispatchEvent(new Event('adjunts')); };
 
+// Treu tots els fitxers, en sortir del compte o quan hi entra una altra persona.
 export function buidaAdjunts() {
   adjunts.length = 0;
   error($('#fitxers'), '');
@@ -80,6 +82,7 @@ async function afegeix(original) {
   return '';
 }
 
+// En triar fitxers els afegeix d'un en un. Mentrestant no es pot enviar, perquè el correu no surti sense.
 $('#fitxers').addEventListener('change', async e => {
   const camp = e.currentTarget, triats = [...camp.files], boto = $('#enviar');
   camp.value = ''; // així es pot tornar a triar el mateix fitxer

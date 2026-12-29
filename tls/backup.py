@@ -1,3 +1,4 @@
+"""Primeres proves: copia la base de dades de Mailpit o la compara amb una còpia (--compare)."""
 import pathlib
 import sqlite3
 import sys

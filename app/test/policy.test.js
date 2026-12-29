@@ -1,4 +1,5 @@
 'use strict';
+// Proves amb un Haraka de debò: l'API i l'SMTP han de respectar les mateixes normes. Descarta els correus en lloc d'enviar-los.
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
@@ -16,7 +17,9 @@ const password = 'local-synthetic-password';
 const recipient = 'recipient@example.test';
 const root = path.resolve(__dirname, '../..');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Client SMTP mínim, per poder enviar cada ordre a mà i mirar el codi de resposta.
 class Session {
+  // Escolta la connexió i en guarda les línies. Es torna a cridar després de xifrar-la.
   attach(socket) {
     this.socket = socket; this.buffer = ''; this.lines = []; this.waiter = null;
     socket.setTimeout(5000, () => socket.destroy(new Error('SMTP timeout')));
@@ -31,6 +34,7 @@ class Session {
     };
     socket.on('data', this.receive);
   }
+  // Espera una resposta sencera i en retorna el codi (250, 550…).
   async reply() {
     let line;
     do {
@@ -46,15 +50,18 @@ class Session {
   }
   async cmd(command) { this.socket.write(command + '\r\n'); return this.reply(); }
   async auth(user, pass = password) { return this.cmd('AUTH PLAIN ' + Buffer.from('\0' + user + '\0' + pass).toString('base64')); }
+  // Remitent i destinatari.
   async envelope(from = 'a@example.test', to = recipient) {
     assert.equal(await this.cmd('MAIL FROM:<' + from + '>'), 250);
     return this.cmd('RCPT TO:<' + to + '>');
   }
+  // Cos del correu. 'extra' permet afegir-hi capçaleres.
   async data(from = 'a@example.test', extra = '') {
     const code = await this.cmd('DATA'); if (code !== 354) return code;
     return this.cmd('From: ' + from + '\r\nTo: ' + recipient + '\r\nSubject: isolated test\r\n' + extra + '\r\nLocal only.\r\n.');
   }
 }
+// Engega Haraka en una carpeta temporal, amb certificat propi i dos clients (a i b), i l'API al davant.
 async function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proj2-policy-'));
   fs.mkdirSync(path.join(dir, 'config')); fs.mkdirSync(path.join(dir, 'plugins'));
@@ -80,6 +87,7 @@ async function fixture(t) {
     if (child.exitCode === null) { child.kill(); await once(child, 'exit'); }
     db.close(); fs.rmSync(dir, { recursive: true, force: true });
   });
+  // Obre una connexió SMTP, la xifra i, si es demana, hi entra amb un client.
   async function session(user, pass = password) {
     const s = new Session(); const socket = net.connect(port, '127.0.0.1'); s.attach(socket); sockets.push(s);
     assert.equal(await s.reply(), 220); assert.equal(await s.cmd('EHLO localhost'), 250);
@@ -91,6 +99,7 @@ async function fixture(t) {
     if (user) assert.equal(await s.auth(user, pass), 235);
     return s;
   }
+  // Espera que Haraka estigui a punt.
   let ready = false;
   for (let i=0; i<100; i++) {
     if (child.exitCode !== null) throw new Error('Haraka failed: ' + output);
@@ -107,6 +116,7 @@ async function fixture(t) {
     body: JSON.stringify({ destinatari: recipient, assumpte: 'Local only', text: 'Synthetic', ...body }) });
   return { db, session, send, keys, filename, output: () => output };
 }
+// API i SMTP gasten el mateix límit. Cada client només pot fer servir el seu remitent, i un sol destinatari per correu.
 test('real Haraka: API and SMTP share quota, isolate A/B, enforce senders and single RCPT', async t => {
   const f = await fixture(t); f.db.exec("UPDATE clients SET daily_limit=2 WHERE usuari='a'");
   assert.equal((await f.send()).status, 200, f.output());
@@ -133,10 +143,12 @@ test('real Haraka: API and SMTP share quota, isolate A/B, enforce senders and si
   const internal = await f.session('internal'); assert.equal(await internal.cmd('MAIL FROM:<a@example.test>'), 550);
   const unauth = await f.session(); assert.equal(await unauth.cmd('MAIL FROM:<a@example.test>'), 550);
 });
+// El màxim de fitxers passa per tot el camí sense que cap peça el rebutgi.
 test('real Haraka: 5 MB of attachments pass through API, STARTTLS and Haraka', async t => {
   const f = await fixture(t), contingut = Buffer.alloc(5 * 1024 * 1024, 7).toString('base64');
   assert.equal((await f.send('a', { adjunts: [{ nom: 'foto.jpg', contingut }] })).status, 200, f.output());
 });
+// Suspendre un client o canviar-li la contrasenya, el remitent, el límit o la clau també afecta les connexions que ja eren obertes.
 test('real Haraka: suspension, rotation, sender/limit changes and API revocation in open sessions', async t => {
   const f = await fixture(t), a = await f.session('a');
   f.db.exec("UPDATE clients SET active=0 WHERE usuari='a'");
@@ -165,6 +177,7 @@ test('real Haraka: suspension, rotation, sender/limit changes and API revocation
   f.db.exec("UPDATE clients SET daily_limit=1 WHERE usuari='b'");
   assert.equal(await b.data('b@example.test'), 451);
 });
+// El permís d'un sol ús només val per al seu destinatari, caduca i no es pot aprofitar dos cops.
 test('real Haraka: grants are recipient-bound, expire and cannot be replayed after RSET', async t => {
   const f = await fixture(t), identity = { channel:'api', user:'a', credential:keyHash(f.keys.a) };
   const token = policy.issue(f.db, identity, 'a@example.test', recipient);
@@ -177,6 +190,7 @@ test('real Haraka: grants are recipient-bound, expire and cannot be replayed aft
   assert.equal(await replay.auth(policy.GRANT_USER, expired), 535);
   assert.equal(f.db.prepare("SELECT count FROM api_usage WHERE usuari='a'").get().count, 2);
 });
+// Dues connexions amb el mateix permís alhora: només una el pot gastar.
 test('real Haraka: two authenticated sessions race for one grant, consuming only once', async t => {
   const f = await fixture(t), identity = { channel:'api', user:'a', credential:keyHash(f.keys.a) };
   const token = policy.issue(f.db,identity,'a@example.test',recipient);
@@ -187,6 +201,7 @@ test('real Haraka: two authenticated sessions race for one grant, consuming only
   assert.equal(f.db.prepare("SELECT count FROM api_usage WHERE usuari='a'").get().count,1);
   assert.equal(f.db.prepare('SELECT count(*) n FROM smtp_admissions WHERE used_by IS NOT NULL').get().n,1);
 });
+// Enviant alhora per l'API i per SMTP no es pot superar el límit. Si falla la base de dades, no s'accepta res.
 test('real Haraka: concurrent API/SMTP admissions never exceed shared limit; DB errors fail closed', async t => {
   const f = await fixture(t); f.db.exec("UPDATE clients SET daily_limit=3 WHERE usuari='a'");
   const sessions = await Promise.all(Array.from({ length:5 }, () => f.session('a')));
@@ -198,6 +213,7 @@ test('real Haraka: concurrent API/SMTP admissions never exceed shared limit; DB 
   const b = await f.session(); assert.equal(await b.auth('b'), 535);
   assert.equal(await sessions[0].cmd('MAIL FROM:<a@example.test>'), 450);
 });
+// Si un correu es deixa a mitges, compta igualment: val més comptar-ne un de més que passar-se del límit.
 test('real Haraka: busy DB, rollback and abandoned SMTP transaction keep conservative accounting', async t => {
   const f = await fixture(t), s = await f.session('a'), lock = openDb(f.filename);
   try {
@@ -216,6 +232,7 @@ test('real Haraka: busy DB, rollback and abandoned SMTP transaction keep conserv
   assert.equal((await f.send()).status, 200);
   assert.equal(f.db.prepare("SELECT count FROM api_usage WHERE usuari='a'").get().count, 2);
 });
+// De la versió 1 a la 2: només afegeix taules i conserva el consum i les claus.
 test('migration v1 -> v2: additive, repeatable, reversible, preserves usage and credentials', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'proj2-upgrade-'));
   t.after(() => fs.rmSync(dir, { recursive:true, force:true }));

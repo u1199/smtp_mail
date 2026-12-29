@@ -37,6 +37,7 @@ async function fixture(t, options = {}) {
 }
 
 // ---- Servidor: comptes i agenda ----
+// Alta aprovada per l'operador. La contrasenya no es desa mai tal com és i, en sortir, la sessió deixa de servir.
 test('comptes: registre pendent, revisió de l’operador i inici de sessió', async t => {
   const f = await fixture(t);
   assert.equal((await f.registra()).status, 202);
@@ -57,6 +58,7 @@ test('comptes: registre pendent, revisió de l’operador i inici de sessió', a
   assert.equal((await f.crida('GET', '/', {}, r.sessio)).cos.compte, null);
   assert.equal((await f.crida('GET', '/agenda', {}, r.sessio)).status, 401);
 });
+// El servidor torna a comprovar les dades, la sessió dura 8 hores i 10 intents dolents bloquegen l'entrada.
 test('comptes: dades incorrectes, format, intents i sessió caducada', async t => {
   let ara = Date.now(); const f = await fixture(t, { now: () => ara });
   assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'P Q', us: 'U', contrasenya: 'curta' })).status, 400);
@@ -68,6 +70,7 @@ test('comptes: dades incorrectes, format, intents i sessió caducada', async t =
   let ultim; for (let i = 0; i < 12; i++) ultim = await f.entra(CORREU, 'contrasenya-dolenta');
   assert.equal(ultim.status, 429);
 });
+// La clau i el portal gasten el mateix límit diari. Sense clau, el portal ha de continuar enviant.
 test('comptes: la clau API creada funciona, es pot anul·lar i el portal continua enviant', async t => {
   const f = await fixture(t), sessio = await f.alta();
   const { clau } = (await f.crida('POST', '/clau', {}, sessio)).cos;
@@ -81,6 +84,7 @@ test('comptes: la clau API creada funciona, es pot anul·lar i el portal continu
   assert.deepEqual(f.correus().map(m => m.from), ['avisos@example.test', 'avisos@example.test']);
   assert.equal(f.db.prepare("SELECT count FROM api_usage WHERE usuari='nou'").get().count, 2);
 });
+// Enllaça un compte amb un client que ja enviava per l'API. Si l'operador el suspèn, tampoc no pot enviar pel portal.
 test('comptes: un client existent conserva clau i remitent; revocar o suspendre el bloqueja', async t => {
   const f = await fixture(t), clau = newKey();
   f.db.prepare('INSERT INTO clients(usuari,authorized_from,api_key_hash) VALUES(?,?,?)').run('antic', 'antic@example.test', keyHash(clau));
@@ -99,6 +103,7 @@ test('comptes: un client existent conserva clau i remitent; revocar o suspendre 
   assert.equal(f.revisa(['esborra', CORREU]).status, 0);
   assert.equal(f.db.prepare("SELECT count(*) n FROM clients WHERE usuari='antic'").get().n, 1);
 });
+// Una persona pot ser a dos grups, cap compte no veu l'agenda d'un altre i desar amb una versió vella dona 409.
 test('comptes: agenda amb pertinença múltiple, aïllada per compte i sense trepitjar canvis', async t => {
   const f = await fixture(t), a = await f.alta(), b = await f.alta('altra@example.test', 'altre', 'altre@example.test');
   const agenda = { versio: 0, contactes: [{ id: 'p1', nom: 'Marta', correu: 'm@example.test' }, { id: 'p2', nom: '', correu: 'j@example.test' }], grups: [{ nom: 'Veïns', qui: ['p1', 'p2'] }, { nom: 'Junta', qui: ['p1'] }] };
@@ -109,6 +114,7 @@ test('comptes: agenda amb pertinença múltiple, aïllada per compte i sense tre
   assert.deepEqual((await f.crida('GET', '/agenda', {}, b)).cos, { versio: 0, contactes: [], grups: [] });
   for (const dolenta of [{ ...agenda, contactes: [{ id: 1, nom: 'x', correu: 'dolent' }] }, { ...agenda, grups: [{ nom: 'G', qui: ['no-hi-es'] }] }, {}]) assert.equal((await f.crida('PUT', '/agenda', dolenta, a)).status, 400);
 });
+// 'incert' si es talla a mig enviar; 'dia' i 'camps' quan segur que no ha sortit.
 test('comptes: distingeix el correu que no ha sortit del que no se sap', async t => {
   const f = await fixture(t, { transport: { async sendMail() { throw new Error('tallat'); } } }), sessio = await f.alta();
   const missatge = { destinatari: 'b@example.test', assumpte: 'Prova', text: 'Local' };
@@ -119,6 +125,7 @@ test('comptes: distingeix el correu que no ha sortit del que no se sap', async t
 });
 
 // ---- Base de dades ----
+// Simula el servidor d'abans dels comptes i comprova que actualitzar-lo no perd res.
 test('migració: esquema 2 ja desplegat -> comptes, amb còpia, dades intactes i repetible', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proj2-comptes-')), filename = path.join(dir, 'clients.db');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -141,6 +148,7 @@ test('migració: esquema 2 ja desplegat -> comptes, amb còpia, dades intactes i
 });
 
 // ---- Web en un navegador real ----
+// El camí sencer d'una persona nova: alta, grup, enviament, límit diari, clau API i sortida.
 test('portal: registre, sessió, grup, clau i sortida en un navegador real', async t => {
   const f = await fixture(t), browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
@@ -200,6 +208,7 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
   assert.equal((await f.api(clau)).status, 200);
   await page.goto(f.base + '/#gent'); assert.equal(await page.locator('#clau-text').textContent(), '');
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length), 0);
+  // Al mòbil, cap pantalla no s'ha de poder moure cap als costats.
   await page.setViewportSize({ width: 390, height: 844 });
   for (const v of ['inici', 'dev', 'panell', 'gent']) {
     await page.goto(f.base + '/#' + v);
@@ -211,6 +220,7 @@ test('portal: registre, sessió, grup, clau i sortida en un navegador real', asy
   await page.goto(f.base + '/#panell'); await page.locator('#t-entra').waitFor();
   assert.deepEqual(errors, []);
 });
+// Tres persones i la segona falla a mitges: s'atura, i el botó només torna a provar la tercera.
 test('portal: si no se sap si ha sortit, s’atura i no ofereix repetir-lo', async t => {
   let crides = 0;
   const f = await fixture(t, { transport: { async sendMail(mail) { if (/Confirma/.test(mail.subject)) return { accepted: [mail.to] }; crides++; if (mail.to.startsWith('b@')) throw new Error('tallat'); return { accepted: [mail.to] }; } } }), sessio = await f.alta();
@@ -229,6 +239,7 @@ test('portal: si no se sap si ha sortit, s’atura i no ofereix repetir-lo', asy
   assert.deepEqual(await page.locator('#status li b').allTextContents(), ['Enviat', 'No se sap', 'Enviat']);
   assert.equal(await page.locator('#status button').count(), 0);
 });
+// Cada error diu què falla. A la portada, el sobre ha de quedar centrat a qualsevol amplada de pantalla.
 test('portal: errors concrets, tornar enrere i sobre centrat sota cada dibuix', async t => {
   const f = await fixture(t), browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
   const page = await browser.newPage(); page.setDefaultTimeout(8000);
@@ -251,6 +262,7 @@ test('portal: errors concrets, tornar enrere i sobre centrat sota cada dibuix', 
 });
 
 // ---- Altes amb correu de confirmació ----
+// Per activar un compte calen l'enllaç i la contrasenya. L'enllaç només serveix un cop.
 test('altes: l’enllaç i la contrasenya creen un client propi amb límit de 50, un sol cop', async t => {
   let ara = Date.now(); const f = await fixture(t, { now: () => ara });
   f.db.prepare("INSERT INTO clients(usuari,authorized_from) VALUES('persona','x@example.test')").run();
@@ -268,6 +280,7 @@ test('altes: l’enllaç i la contrasenya creen un client propi amb límit de 50
   assert.equal((await f.crida('POST', '/registre', { correu: CORREU, nom: 'Altre Nom', us: 'Altre', contrasenya: 'contrasenya-intrusa' })).status, 202);
   assert.equal(f.sent.length, 1); assert.equal((await f.entra()).status, 200);
 });
+// Ningú no es pot quedar l'adreça d'un altre ni omplir-li la bústia d'enllaços. Suspendre el client de les altes les atura totes.
 test('altes: enllaç caducat, l’última sol·licitud mana, límit d’enviaments i interruptor', async t => {
   let ara = Date.now(); const f = await fixture(t, { now: () => ara });
   const confirma = (token, contrasenya) => f.crida('POST', '/confirma', { token, contrasenya });
@@ -286,6 +299,7 @@ test('altes: enllaç caducat, l’última sol·licitud mana, límit d’enviamen
 });
 
 // ---- Web en un navegador real: noms, recàrrega i salutació ----
+// Primer la funció sola, amb casos difícils; després, a la pantalla d'escriure.
 test('portal: {{nom}} surt bé amb qualsevol manera d’escriure’l i avisa si no pot', async t => {
   const { posaNom } = await import('../public/eines.js');
   for (const [text, nom, surt] of [['Hola {{nom}},', 'Bar $& Pep', 'Hola Bar $& Pep,'], ['{{ Nom }} {name} [nom] {{NOMBRE}}', 'Eva', 'Eva Eva Eva Eva'],
@@ -310,6 +324,7 @@ test('portal: {{nom}} surt bé amb qualsevol manera d’escriure’l i avisa si 
   await page.locator('#send-form button[type="submit"]').click(); await page.locator('#status[data-kind="success"]').waitFor();
   assert.equal(f.correus()[0].text, 'Hola Berta Mas,'); assert.match(await page.locator('#status').textContent(), /^Correu enviatJa va de camí\.$/);
 });
+// Amb la sessió oberta, recarregar no pot ensenyar ni un instant la web de qui no ha entrat.
 test('portal: en recarregar no es veu la portada, saluda pel nom i demana els cognoms', async t => {
   const f = await fixture(t); await f.alta();
   const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());
@@ -326,6 +341,7 @@ test('portal: en recarregar no es veu la portada, saluda pel nom i demana els co
   assert.deepEqual(await page.evaluate(() => window.vist), []);
   assert.equal(await page.title(), 'La Remesa'); assert.equal((await fetch(f.base + '/icona.svg')).headers.get('content-type'), 'image/svg+xml');
 });
+// Posar la mateixa organització no dona accés a res de l'altra persona.
 test('comptes: dues persones de la mateixa organització tenen comptes, clients i contactes separats', async t => {
   const f = await fixture(t), sessions = [];
   for (const [correu, nom] of [['marta@example.test', 'Marta Puig'], ['joan@example.test', 'Joan Serra']]) {
@@ -337,6 +353,7 @@ test('comptes: dues persones de la mateixa organització tenen comptes, clients 
   await f.crida('PUT', '/agenda', { versio: 0, contactes: [{ id: 1, nom: 'A', correu: 'a@example.test' }], grups: [] }, sessions[0]);
   assert.equal((await f.crida('GET', '/agenda', {}, sessions[1])).cos.contactes.length, 0);
 });
+// La columna de l'organització es va afegir més tard: els comptes antics la reben buida.
 test('migració: un compte ja desplegat rep la columna organització sense perdre res', async t => {
   const f = await fixture(t); await f.alta();
   f.db.exec('ALTER TABLE comptes DROP COLUMN organitzacio');
@@ -348,6 +365,7 @@ test('migració: un compte ja desplegat rep la columna organització sense perdr
 // ---- Fitxers adjunts i historial ----
 const FITXER = { nom: 'foto.jpg', contingut: Buffer.from('imatge de prova').toString('base64') };
 const LOT = '11111111-1111-4111-8111-111111111111';
+// Rebutja programes, noms amb trampa, contingut que no és base64 i més de 10 fitxers o de 5 MB.
 test('adjunts: arriben sencers i es rebutgen els tipus, noms i mides que no toquen', async t => {
   const f = await fixture(t), sessio = await f.alta();
   const envia = adjunts => f.crida('POST', '/enviar', { destinatari: 'b@example.test', assumpte: 'Prova', text: 'Local', adjunts }, sessio);
@@ -365,6 +383,7 @@ test('adjunts: arriben sencers i es rebutgen els tipus, noms i mides que no toqu
   assert.equal((await f.crida('POST', '/enviar', { text: gran })).status, 401);
   assert.equal((await f.crida('PUT', '/agenda', { text: gran }, sessio)).status, 413);
 });
+// Un enviament a un grup és una sola entrada. Si es reintenta, s'actualitza en lloc de repetir-se.
 test('historial: ajunta els grups, no repeteix en reintentar, és privat i no desa ni text ni fitxers', async t => {
   let ara = Date.now(); const f = await fixture(t, { now: () => ara }), sessio = await f.alta();
   const enviament = { lot: LOT, grup: 'Veïns', titol: 'Hola [nom]' };
@@ -398,6 +417,7 @@ test('historial: ajunta els grups, no repeteix en reintentar, és privat i no de
   f.db.exec('DROP TABLE enviaments');
   assert.equal((await f.crida('POST', '/enviar', { destinatari: 'a@example.test', assumpte: 'Nou', text: 'x' }, nova)).cos.codi, 'acceptat');
 });
+// El camí sencer d'un correu amb fitxers, des de triar-los fins a veure'ls a l'historial.
 test('portal: adjunta una foto gran reduïda, l’envia a un grup i surt a l’historial', async t => {
   const f = await fixture(t); await f.alta();
   const browser = await chromium.launch({ headless: true }); t.after(() => browser.close());

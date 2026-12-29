@@ -107,6 +107,7 @@ function admit(db, identity, from, recipient, id, time = Date.now()) {
   return atomic(db, () => {
     const client = validate(db, identity, from, null, time);
     let day = new Date(time).toISOString().slice(0, 10);
+    // Amb permís, l'API ja l'havia sumat al límit. El 'used_by IS NULL' fa que només una connexió el pugui gastar.
     if (identity.grant) {
       const grant = db.prepare('SELECT * FROM smtp_admissions WHERE token_hash=?').get(identity.grant);
       if (grant.recipient !== recipient) deny();
